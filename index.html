@@ -123,17 +123,31 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .done-all{padding:10px 14px;border-top:1px solid var(--line);color:var(--ok);font-weight:600;font-size:13px}
 @media(max-width:900px){.hgrid{grid-template-columns:1fr}}
 </style>
-    <div class="hgrid">
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <div class="shead"><h2>Avant le stream</h2><span class="cnt" id="preN">0</span><div class="r"><button class="btn ghost" data-act="preReset">Tout décocher</button></div></div>
-        <section class="card list pre" id="pre"></section>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <div class="shead"><h2>Ma chaîne</h2><div class="r" id="twAct"></div></div>
-        <section class="stats" id="stats"></section>
-        <span class="small" id="twAt"></span>
-      </div>
+<style>
+.live .kpis{display:flex;gap:18px;padding:0 6px;border-left:1px solid var(--line);border-right:1px solid var(--line);margin:0 4px}
+.live .kpis div{min-width:64px}.live .kpis small{display:flex;align-items:center;gap:5px;color:var(--mut);font-size:12px}.live .kpis small svg{width:13px;height:13px}
+.live .kpis b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;display:block;margin:0}
+.plan{padding:14px 16px}.plan .ph2{display:flex;align-items:center;gap:8px;margin-bottom:12px}.plan .ph2 h2{margin:0;font-size:14px;font-weight:600}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{border:1px solid var(--line);border-radius:10px;padding:8px;min-height:92px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.day.today{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.day .dn{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--mut)}.day .dn b{font-size:15px;color:var(--ink)}
+.slot{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;background:var(--card);padding:6px 8px;text-align:left;display:flex;flex-direction:column;gap:1px;width:100%}
+.slot b{font-size:13px}.slot small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.fait{border-left-color:var(--ok)}.slot.annule{opacity:.55}.slot.annule b{text-decoration:line-through}
+.slot.todo{border:1px dashed var(--line);border-left:1px dashed var(--line);background:none;color:var(--mut)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.mini-list .it{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.mini-list .it:first-child{border-top:0}
+.mini-list .it .tb b{display:block;font-size:13px}.mini-list .it .tb small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.qadd{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}.qadd input,.qadd select,.fld{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:13px}.qadd input{flex:1;min-width:0}
+@media(max-width:900px){.duo{grid-template-columns:1fr}.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+    <section class="card plan" id="plan"></section>
+    <div class="duo">
+      <div style="display:flex;flex-direction:column;gap:12px"><div class="shead"><h2>Idées de contenu</h2><div class="r"><a class="btn ghost" href="#idees">Voir tout</a></div></div><section class="card list mini-list" id="hIdeas"></section></div>
+      <div style="display:flex;flex-direction:column;gap:12px"><div class="shead"><h2>Jeux à tester</h2><div class="r"><a class="btn ghost" href="#jeux">Voir tout</a></div></div><section class="card list mini-list" id="hGames"></section></div>
     </div>
+    <div hidden><span id="preN"></span><section id="pre"></section><div id="twAct"></div><section id="stats"></section><span id="twAt"></span></div>
     </div>
 
 <style>
@@ -239,6 +253,22 @@ details.fin summary::-webkit-details-marker{display:none}
     <div class="drop" id="vdrop">Glisse tes fichiers ici, ou utilise « Importer ». Images, GIF, vidéos (webm, mp4) et sons (mp3, wav, ogg), 50 Mo max.</div>
     <section class="vgrid" id="vgrid"></section>
   </div>
+<style>
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.colb{background:var(--soft);border-radius:12px;padding:10px;min-height:160px;display:flex;flex-direction:column;gap:8px}
+.colb.over{outline:2px dashed var(--acc);outline-offset:-2px}
+.colb h3{margin:2px 4px 4px;font-size:13px;display:flex;justify-content:space-between}.colb h3 span{color:var(--mut);font-weight:500}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:grab;display:flex;flex-direction:column;gap:6px}
+.gcard:active{cursor:grabbing}.gcard b{font-size:14px}.gcard p{margin:0;font-size:12px;color:var(--mut)}
+.stars{color:#f5a524;font-size:13px;letter-spacing:1px}.stars i{color:var(--line);font-style:normal}
+.gmv{display:flex;gap:4px;justify-content:flex-end}
+.irow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}.irow:first-child{border-top:0}
+.irow .t{flex:1;cursor:pointer}.irow.on .t{text-decoration:line-through;color:var(--mut)}
+.irow.on .ck{background:var(--ok);border-color:var(--ok)}
+@media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+  <div class="wrap" id="v-jeux" hidden><div class="shead"><span class="small">Glisse une carte pour changer son statut, ou clique dessus pour la modifier.</span><div class="r"><button class="btn dark" data-act="gAdd">Ajouter un jeu</button></div></div><div class="board" id="board"></div></div>
+  <div class="wrap" id="v-idees" hidden><div class="vtool" id="itool"></div><section class="card list" id="ilist"></section></div>
   <div class="wrap" id="v-prof" hidden><div class="pgrid" id="prof"></div></div>
 </main>
 </div>
@@ -273,10 +303,10 @@ dialog .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',pad:'<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',cart:'<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',live:'<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12 5 5 9-10"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',tw:'<path d="M5 3 3 7v12h5v3h3l3-3h4l4-4V3z"/><path d="M11 8v5M16 8v5"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',yt:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',tt:'<path d="M14 3v11a4 4 0 1 1-4-4"/><path d="M14 3a5 5 0 0 0 5 5"/>',dc:'<path d="M7 6c3-1.3 7-1.3 10 0l2 3c1 3 1.2 6 1 8-1.5 1.2-3 2-4.5 2.5L14 17c-1.3.3-2.7.3-4 0l-1.5 2.5C7 19 5.5 18.2 4 17c-.2-2 0-5 1-8z"/><circle cx="9.5" cy="12.5" r="1"/><circle cx="14.5" cy="12.5" r="1"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',lk:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="m9 6 6 6-6 6"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
+const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',pad:'<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',cart:'<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',live:'<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12 5 5 9-10"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',tw:'<path d="M5 3 3 7v12h5v3h3l3-3h4l4-4V3z"/><path d="M11 8v5M16 8v5"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',yt:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',tt:'<path d="M14 3v11a4 4 0 1 1-4-4"/><path d="M14 3a5 5 0 0 0 5 5"/>',dc:'<path d="M7 6c3-1.3 7-1.3 10 0l2 3c1 3 1.2 6 1 8-1.5 1.2-3 2-4.5 2.5L14 17c-1.3.3-2.7.3-4 0l-1.5 2.5C7 19 5.5 18.2 4 17c-.2-2 0-5 1-8z"/><circle cx="9.5" cy="12.5" r="1"/><circle cx="14.5" cy="12.5" r="1"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',lk:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',plus:'<path d="M12 5v14M5 12h14"/>',chevL:'<path d="m15 6-6 6 6 6"/>',chev:'<path d="m9 6 6 6-6 6"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
 const TAGS={contenu:['Contenu','teal','bulb'],visuel:['Visuel','blue','image'],achat:['Achat','amber','cart'],communaute:['Communauté','green','users'],planning:['Planning','violet','cal'],clip:['Clip','pink','film'],setup:['Setup','grey','gear']};
-const VIEWS=[['profil','Profil','user',0,'',1],['accueil','Accueil','home'],['todo','To-do','check'],['visuels','Visuels','image'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['jeux','Jeux à tester','pad',3,'Un tableau en colonnes (À tester, En cours, Testé, Pas pour moi) avec note, remarque et tag « angle designer ».'],['idees','Idées de contenu','bulb',4,'Tes idées de clips, de reacts et de sujets BD au même endroit.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
+const VIEWS=[['profil','Profil','user',0,'',1],['accueil','Accueil','home'],['todo','To-do','check'],['visuels','Visuels','image'],['jeux','Jeux à tester','pad'],['idees','Idées de contenu','bulb'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
 const LINKS=[['Stream Manager','https://dashboard.twitch.tv/u/multy_max/stream-manager'],['StreamElements','https://streamelements.com/dashboard'],['YouTube Studio','https://studio.youtube.com'],['TikTok','https://www.tiktok.com/@multy_max'],['Discord','https://discord.com/app']];
 const DEF_LINKS=[{n:'Ma chaîne',u:'https://www.twitch.tv/multy_max'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
 const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
@@ -344,13 +374,13 @@ function seed(){
 }
 const GROUPS=[['planning','Planning','Lundi ou mardi 17h30–18h30 · jeudi 17h30–18h · samedi 9h–10h'],['achats','Achats',''],['ps5','Streamer la PS5 via OBS','Dès que la carte Neo arrive'],['communaute','Communauté',''],['positionnement','Positionnement','Plus tard : pour l\'instant uniquement du gaming',1],['pc','Quand le PC arrive','',1],['plus','Plus tard','',1],['autres','Autres','']];
 const openG=new Set(GROUPS.filter(g=>!g[3]).map(g=>g[0]));
-let S={home:null,tasks:[],idv:[],week:null,profile:null,pre:null},mode='loading',col=null,q='';
-const load=docs=>{S={home:null,tasks:[],idv:[],week:null,profile:null,pre:null};for(const d of docs){if(d.kind==='home')S.home=d;else if(d.kind==='profile')S.profile=d;else if(d.kind==='prestream')S.pre=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
+let S={home:null,tasks:[],idv:[],week:null,profile:null,pre:null,slots:[],games:[],ideas:[]},mode='loading',col=null,q='';
+const load=docs=>{S={home:null,tasks:[],idv:[],week:null,profile:null,pre:null,slots:[],games:[],ideas:[]};for(const d of docs){if(d.kind==='slot'){S.slots.push(d);continue}if(d.kind==='game'){S.games.push(d);continue}if(d.kind==='idea'){S.ideas.push(d);continue}if(d.kind==='home')S.home=d;else if(d.kind==='profile')S.profile=d;else if(d.kind==='prestream')S.pre=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
 const local=()=>{if(mode==='live')return;mode='local';load(seed());render()};
-function put(o){const{id,...rest}=o;const k=o.kind==='task'?'tasks':o.kind==='idv'?'idv':null;
+function put(o){const{id,...rest}=o;const k={task:'tasks',idv:'idv',slot:'slots',game:'games',idea:'ideas'}[o.kind]||null;
   if(k){const a=S[k],i=a.findIndex(x=>x.id===id);i<0?a.push(o):a[i]=o}else S[o.kind==='prestream'?'pre':o.kind]=o;render();
   if((mode==='live'||mode==='empty')&&col)col.doc(id).set(rest).catch(()=>toast("Échec de l'enregistrement"));}
-function del(id){S.tasks=S.tasks.filter(t=>t.id!==id);render();if(mode==='live'&&col)col.doc(id).delete().catch(()=>toast('Échec de la suppression'))}
+function del(id){for(const k of ['tasks','slots','games','ideas'])S[k]=S[k].filter(t=>t.id!==id);render();if((mode==='live'||mode==='empty')&&col)col.doc(id).delete().catch(()=>toast('Échec de la suppression'))}
 async function reimport(){if(!col||mode!=='live')return;const old=[...S.tasks,...S.idv];const fresh=seed().filter(o=>o.kind!=='home');for(const o of old){try{await col.doc(o.id).delete()}catch(e){}}S.tasks=fresh.filter(o=>o.kind==='task');S.idv=fresh.filter(o=>o.kind==='idv');render();for(const o of fresh){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){return toast("Échec de l'import")}}toast('To-do complète importée')}
 async function importSeed(){if(!col)return;mode='live';const all=seed();load(all);render();for(const o of all){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){toast("Échec de l'import");return}}toast('Données importées')}
 
@@ -366,12 +396,49 @@ function renderSide(){
   $('#links').innerHTML=myLinks().map((l,i)=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${ic(linkIc(l.u))}${esc(l.n)}${ic('ext','i ext')}</a>`).join('');
 }
 function renderLive(){
-  const n=S.home?.next,el=$('#live'),ch=myLinks().find(l=>/^https:\/\/(www\.)?twitch\.tv\/[^/]+$/.test(l.u))?.u||'https://www.twitch.tv/multy_max';
-  const d=n&&n.date?diff(n.date):null,L=preDoc().items||[],dn=L.filter(x=>x.done).length,left=L.length-dn,ready=L.length>0&&left===0;
-  const title=ready?'Tout est prêt, lance ton live !':left?`${left} étape${left>1?'s':''} avant le live`:'Prêt pour ton prochain live ?';
-  const nx=n&&n.date&&d>=0?`Prochain live : ${esc(cap(longD(n.date)))}${n.time?' à '+esc(hfr(n.time)):''} · ${esc(n.game||'Jeu à choisir')} · <button class="btn ghost lnk" data-act="next">Modifier</button>`:`Aucun live planifié · <button class="btn ghost lnk" data-act="next">Planifier</button>`;
-  el.className='card live'+(ready?' ready':'');
-  el.innerHTML=`<span class="ico">${ready?ic('ok'):ic('live')}</span><div style="flex:1"><b>${title}</b><p>${nx}</p>${L.length?`<div class="bar" style="max-width:320px"><i class="${ready?'done':''}" style="width:${dn/L.length*100}%"></i></div>`:''}</div><div class="acts"><a class="btn" href="${esc(ch)}" target="_blank" rel="noopener">${ic('tw')}Ma chaîne</a><a class="btn dark${ready?' go':''}" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">${ic('live')}Démarrer un stream</a></div>`;
+  const el=$('#live'),ch=myLinks().find(l=>/^https:\/\/(www\.)?twitch\.tv\/[^/]+$/.test(l.u))?.u||'https://www.twitch.tv/multy_max';
+  const nx=nextLive(),t=S.home?.twitch||{},f=v=>v==null?'—':Number(v).toLocaleString('fr-FR');
+  const d=nx?diff(nx.date):null,when=d===0?"aujourd'hui":d===1?'demain':'';
+  el.className='card live';
+  el.innerHTML=`<span class="ico">${ic('live')}</span><div style="flex:1;min-width:0"><b>${nx?`<span class="dot"></span>Prochain live : ${when?cap(when):esc(cap(pd(nx.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})))} à ${esc(hfr(nx.time))}`:'Aucun live prévu'}</b><p>${nx?esc(nx.game||'Jeu à choisir'):'Fixe l\'heure de samedi ou attends jeudi 18h.'}</p></div><div class="kpis"><div><small>${ic('heart')}Followers</small><b>${f(t.followers)}</b></div><div><small>${ic('users')}Subs</small><b>${t.subs===null&&t.at?'n/d':f(t.subs)}</b></div></div><div class="acts">${twTok()?'':`<button class="btn ghost" data-act="twLogin" title="Récupérer followers et subs">Connecter Twitch</button>`}<a class="btn" href="${esc(ch)}" target="_blank" rel="noopener">${ic('tw')}Ma chaîne</a><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">${ic('live')}Démarrer un stream</a></div>`;
+}
+const TPL=[{key:'jeu',dow:3,time:'18:00',label:'Jeudi'},{key:'sam',dow:5,time:'',label:'Samedi'}];
+const ST={prevu:'Prévu',fait:'Fait',annule:'Annulé'};
+let wOff=0;
+const addD=(s0,n)=>{const d=pd(s0);d.setDate(d.getDate()+n);return iso(d)};
+const mondayOff=o=>addD(monday(),o*7);
+function weekSlots(m){return TPL.map(t=>{const date=addD(m,t.dow),doc=S.slots.find(x=>x.date===date&&x.key===t.key);return doc?{...doc}:{id:'s_'+date+'_'+t.key,kind:'slot',key:t.key,date,time:t.time,game:'',status:'prevu',virtual:1}})}
+function nextLive(){const now=new Date(),nowS=today(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
+  const L=[...weekSlots(mondayOff(0)),...weekSlots(mondayOff(1))].filter(x=>x.status==='prevu'&&x.time&&(x.date>nowS||(x.date===nowS&&x.time>=hm)));
+  return L.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]||null}
+function annonce(m){const L=weekSlots(m).filter(x=>x.status!=='annule'&&x.time);
+  if(!L.length)return'';return'Les lives de la semaine sur Multy_Max 🎮\n\n'+L.map(x=>`${cap(pd(x.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} · ${hfr(x.time)} · ${x.game||'Jeu surprise'}`).join('\n')+'\n\nRendez-vous sur twitch.tv/multy_max'}
+function renderPlan(){
+  const m=mondayOff(wOff),e=addD(m,6),sl=weekSlots(m),td=today();
+  const lbl=wOff===0?'Cette semaine':wOff===1?'Semaine prochaine':'Semaine du '+pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  $('#plan').innerHTML=`<div class="ph2"><h2>${lbl}</h2><span class="small">${pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} – ${pd(e).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="mini" data-act="wPrev" aria-label="Semaine précédente">${ic('chevL')}</button><button class="mini" data-act="wNext" aria-label="Semaine suivante">${ic('chev')}</button>${wOff?`<button class="btn ghost" data-act="wNow">Aujourd'hui</button>`:''}<button class="btn" data-act="annCopy">Copier l'annonce</button></div></div><div class="days">${[0,1,2,3,4,5,6].map(i=>{const dt=addD(m,i),x=sl.find(z=>z.date===dt);
+    return`<div class="day${dt===td?' today':''}"><div class="dn"><span>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i]}</span><b>${pd(dt).getDate()}</b></div>${x?(x.time?`<button class="slot ${x.status}" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>${esc(hfr(x.time))}${x.status!=='prevu'?' · '+ST[x.status]:''}</b><small>${esc(x.game||'Jeu à choisir')}</small></button>`:`<button class="slot todo" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>Heure à fixer</b><small>${x.status==='annule'?'Annulé':'Live flexible'}</small></button>`):''}</div>`}).join('')}</div>`;
+}
+const ITYPES=[['clip','Clip TikTok','pink'],['react','React','violet'],['bd','BD','amber'],['ui','Interfaces de jeux','blue'],['autre','Autre','grey']];
+const GCOLS=[['test','À tester'],['cours','En cours'],['teste','Testé'],['non','Pas pour moi']];
+const itype=k=>ITYPES.find(t=>t[0]===k)||ITYPES[4];
+const stars=n=>n?'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i>':'';
+function renderHome2(){
+  const I=S.ideas.filter(x=>!x.done).sort((a,b)=>b.created-a.created).slice(0,3);
+  $('#hIdeas').innerHTML=(I.length?I.map(x=>{const t=itype(x.type);return`<div class="it"><span class="pill c-${t[2]}">${t[1]}</span><div class="tb" style="flex:1"><b>${esc(x.t)}</b></div></div>`}).join(''):`<div class="empty" style="padding:18px">Aucune idée notée pour l'instant.</div>`)+`<form class="qadd" id="qIdea"><input name="t" maxlength="140" required placeholder="Noter une idée…" aria-label="Nouvelle idée"><select name="type" aria-label="Type d'idée">${ITYPES.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select><button class="btn">Ajouter</button></form>`;
+  const G=[...S.games.filter(x=>x.col==='cours'),...S.games.filter(x=>x.col==='test').sort((a,b)=>b.created-a.created)].slice(0,3);
+  $('#hGames').innerHTML=G.length?G.map(x=>`<div class="it"><span class="tic">${ic('pad')}</span><div class="tb" style="flex:1"><b>${esc(x.name)}</b><small>${GCOLS.find(c=>c[0]===x.col)[1]}${x.rem?' · '+esc(x.rem):''}</small></div>${x.designer?'<span class="pill c-blue">Angle designer</span>':''}</div>`).join(''):`<div class="empty" style="padding:22px">Aucun jeu en cours ou à tester.<div style="margin-top:10px"><button class="btn" data-act="gAdd">Ajouter un jeu</button></div></div>`;
+}
+function renderBoard(){
+  $('#board').innerHTML=GCOLS.map(c=>{const L=S.games.filter(x=>x.col===c[0]).sort((a,b)=>(a.order??a.created)-(b.order??b.created));
+    return`<div class="colb" data-col="${c[0]}"><h3>${c[1]}<span>${L.length}</span></h3>${L.map(x=>`<div class="gcard" draggable="true" data-gid="${esc(x.id)}" data-act="gEdit" data-id="${esc(x.id)}"><b>${esc(x.name)}</b>${x.note?`<span class="stars">${stars(x.note)}</span>`:''}${x.rem?`<p>${esc(x.rem)}</p>`:''}${x.designer?'<span><span class="pill c-blue">Angle designer</span></span>':''}<div class="gmv"><button class="mini" data-act="gMv" data-id="${esc(x.id)}" data-dir="-1" aria-label="Colonne précédente"${c[0]==='test'?' disabled':''}>${ic('chevL')}</button><button class="mini" data-act="gMv" data-id="${esc(x.id)}" data-dir="1" aria-label="Colonne suivante"${c[0]==='non'?' disabled':''}>${ic('chev')}</button></div></div>`).join('')}</div>`}).join('');
+}
+let iFilt='all';
+function renderIdeas(){
+  const cnt=k=>S.ideas.filter(x=>k==='done'?x.done:!x.done&&(k==='all'||x.type===k)).length;
+  $('#itool').innerHTML=[['all','Toutes'],...ITYPES.map(t=>[t[0],t[1]]),['done','Faites']].map(t=>`<button class="chip${iFilt===t[0]?' on':''}" data-act="iF" data-k="${t[0]}">${t[1]}<span>${cnt(t[0])}</span></button>`).join('');
+  const L=S.ideas.filter(x=>iFilt==='done'?x.done:!x.done&&(iFilt==='all'||x.type===iFilt)).sort((a,b)=>b.created-a.created);
+  $('#ilist').innerHTML=(L.length?L.map(x=>{const t=itype(x.type);return`<div class="irow${x.done?' on':''}"><button class="ck" data-act="iTog" data-id="${esc(x.id)}" aria-label="${x.done?'Remettre à faire':'Marquer faite'}">${x.done?ic('ok'):''}</button><span class="pill c-${t[2]}">${t[1]}</span><span class="t" data-act="iEdit" data-id="${esc(x.id)}">${esc(x.t)}</span><button class="mini" data-act="iDel" data-id="${esc(x.id)}" aria-label="Supprimer">${ic('x')}</button></div>`}).join(''):`<div class="empty">Aucune idée ici.</div>`)+`<form class="qadd" id="qIdea2"><input name="t" maxlength="140" required placeholder="Noter une idée…" aria-label="Nouvelle idée"><select name="type" aria-label="Type d'idée">${ITYPES.map(t=>`<option value="${t[0]}"${iFilt===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select><button class="btn dark">Ajouter</button></form>`;
 }
 const PRE_DEF=['Brancher la cam et vérifier le cadrage','Tester le micro du casque dans OBS','Vérifier les scènes OBS (J\'arrive, En jeu, Pause, Fin)','Mettre le titre et la catégorie du live sur Twitch','Vérifier les alertes StreamElements','Annoncer le live sur Discord et TikTok','Eau à côté, téléphone en silencieux'];
 const preDoc=()=>S.pre||{id:'prestream',kind:'prestream',items:PRE_DEF.map((t,i)=>({id:'p'+i,t,done:false}))};
@@ -416,8 +483,9 @@ function renderIdv(){
   const n=S.idv.filter(v=>v.done).length,t=S.idv.length||1;
   $('#idv').innerHTML=`<div class="hd"><h2>Identité visuelle</h2><span class="small">${n} sur ${S.idv.length} faits</span></div><div class="bar"><i style="width:${n/t*100}%"></i></div>`+S.idv.map(v=>`<div class="row2${v.done?' on':''}"><button class="ck" data-act="idv" data-id="${esc(v.id)}" aria-label="${v.done?'Marquer à faire':'Marquer fait'}">${v.done?ic('ok'):''}</button><div class="tb" style="flex:1"><b>${esc(v.title)}</b><small>${esc(v.note)}</small></div>${v.done?'':`<button class="btn" data-act="idv" data-id="${esc(v.id)}">${esc(v.action||'Fait')}</button>`}</div>`).join('');
 }
-function renderState(){
+function renderState(isTodo){
   const el=$('#state');
+  if(!isTodo&&mode!=='loading'&&mode!=='local'){el.innerHTML='';return}
   el.innerHTML=mode==='loading'?`<div class="notice">Chargement de tes données…</div>`:mode==='empty'?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Bienvenue dans ton back office</b><div class="small">Importe ta to-do actuelle (achats, identité visuelle, communauté) pour démarrer.</div></div><button class="btn dark" data-act="import">Importer</button></div>`:mode==='local'?`<div class="notice">Sauvegarde indisponible dans cette vue : tes changements ne seront pas gardés.</div>`:(mode==='live'&&!S.tasks.some(t=>t.group))?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Ta to-do complète est prête</b><div class="small">Planning, Achats, Streamer la PS5, Communauté, Positionnement, Quand le PC arrive, Plus tard. Elle remplace la liste actuelle.</div></div><button class="btn dark" data-act="doReset">Charger ma to-do</button></div>`:'';
 }
 const CATS=[['ecrans','Écrans live'],['alertes','Alertes'],['overlays','Overlays'],['panneaux','Panneaux'],['banniere','Bannière'],['profil','Photo de profil'],['emotes','Emotes'],['stickers','Stickers'],['autres','Autres']];
@@ -454,15 +522,17 @@ function render(){
   const h=(location.hash||'#accueil').slice(1),v=VIEWS.find(x=>x[0]===h)||VIEWS[0];
   $('#title').textContent=v[1];$('#today').textContent=cap(longD(today()));
   renderSide();
-  const isProf=v[0]==='profil',isVis=v[0]==='visuels';$('#v-prof').hidden=!isProf;$('#v-vis').hidden=!isVis;
-  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('.cols').hidden=!isTodo;$('#prioBox').hidden=true;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf||isVis;$('.srch').style.visibility=isTodo?'':'hidden';$('#topStart').hidden=v[0]==='accueil';
+  const isProf=v[0]==='profil',isVis=v[0]==='visuels',isJ=v[0]==='jeux',isI=v[0]==='idees';$('#v-prof').hidden=!isProf;$('#v-vis').hidden=!isVis;$('#v-jeux').hidden=!isJ;$('#v-idees').hidden=!isI;
+  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('.cols').hidden=!isTodo;$('#prioBox').hidden=true;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf||isVis||isJ||isI;$('.srch').style.visibility=isTodo?'':'hidden';$('#topStart').hidden=v[0]==='accueil';
   if(isProf)return renderProf();
   if(isVis)return renderVis();
+  if(isJ)return renderBoard();
+  if(isI)return renderIdeas();
   if(!home){$('#v-other').innerHTML=`<div class="ico">${ic(v[2])}</div><h2>${v[1]}</h2><p>${v[4]}</p><p class="small" style="margin-top:10px">Arrive à l'étape ${v[3]}.</p>`;return}
-  renderState();
-  if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#pre').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
+  renderState(isTodo);
+  if(mode==='loading'||(mode==='empty'&&isTodo)){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#pre').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
   if(!window.__twDone&&twTok()&&mode==='live'){window.__twDone=1;twSync(true)}
-  renderLive();renderStats();renderPre();renderTasks();renderPrio();renderWeek();renderIdv();
+  renderLive();renderPlan();renderHome2();renderStats();renderPre();renderTasks();renderPrio();renderWeek();renderIdv();
 }
 
 const F={
@@ -470,6 +540,10 @@ const F={
   pw:()=>`<h3>Choisir un mot de passe</h3><p class="small" style="margin:0">Pour te connecter avec ton email et ce mot de passe au lieu d'un lien par email.</p><input type="email" name="u" autocomplete="username" value="" hidden><label>Nouveau mot de passe<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Confirmer<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`,
   mfaOffC:()=>`<h3>Désactiver la double authentification ?</h3><p class="small" style="margin:0">Ton mot de passe suffira de nouveau pour te connecter. C'est moins sûr, surtout quand tu ajouteras ton budget.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="mfaOffGo">Désactiver</button></div>`,
   vDelC:()=>`<h3>Supprimer ce visuel ?</h3><p class="small" style="margin:0">${esc(vName((window.__vDel||'').split('/').pop()))} sera supprimé définitivement de ta galerie.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="vDelGo">Supprimer</button></div>`,
+  slot:()=>{const x=window.__slot;return`<h3>Live du ${esc(longD(x.date))}</h3><div class="g2"><label>Heure<input name="time" type="time" value="${esc(x.time||'')}"${x.key==='jeu'?'':' '}></label><label>Statut<select name="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${x.status===k?' selected':''}>${v}</option>`).join('')}</select></label></div><label>Jeu prévu<input name="game" maxlength="60" value="${esc(x.game||'')}" placeholder="Jeu à choisir"></label><div class="ft">${x.virtual?'':'<button class="btn ghost" type="button" data-act="slotReset">Par défaut</button>'}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
+  ann:()=>`<h3>Annonce de la semaine</h3><p class="small" style="margin:0">Sélectionne le texte et copie-le.</p><textarea readonly style="min-height:170px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font:inherit">${esc(window.__ann||'')}</textarea><div class="ft"><button class="btn dark" type="button" data-act="close">Fermer</button></div>`,
+  game:()=>{const x=window.__game||{};return`<h3>${x.id?'Modifier le jeu':'Ajouter un jeu'}</h3><label>Nom du jeu<input name="name" required maxlength="60" value="${esc(x.name||'')}"></label><div class="g2"><label>Statut<select name="col">${GCOLS.map(c=>`<option value="${c[0]}"${(x.col||'test')===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></label><label>Note<select name="note"><option value="0">Pas de note</option>${[1,2,3,4,5].map(n=>`<option value="${n}"${x.note===n?' selected':''}>${'★'.repeat(n)}</option>`).join('')}</select></label></div><label>Remarque<input name="rem" maxlength="120" value="${esc(x.rem||'')}" placeholder="Bonne UI à décortiquer, idéal pour du RP…"></label><label class="cb"><input name="designer" type="checkbox"${x.designer?' checked':''}> Angle designer</label><div class="ft">${x.id?'<button class="btn ghost" type="button" data-act="gDel">Supprimer</button>':''}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
+  idea:()=>{const x=window.__idea;return`<h3>Modifier l'idée</h3><label>Idée<input name="t" required maxlength="140" value="${esc(x.t)}"></label><label>Type<select name="type">${ITYPES.map(t=>`<option value="${t[0]}"${x.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   reset:()=>`<h3>Réimporter la to-do complète ?</h3><p class="small" style="margin:0">Tes tâches et ta checklist Identité visuelle actuelles seront remplacées par la to-do du 10/12. Ton prochain live, tes chiffres et le bloc Chaque semaine ne bougent pas.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="doReset">Réimporter</button></div>`,
   task:()=>`<h3>Nouvelle tâche</h3><label>Tâche<input name="title" required maxlength="90" placeholder="Monter le clip TikTok de samedi"></label><label>Détail<input name="note" maxlength="120" placeholder="Optionnel"></label><div class="g2"><label>Section<select name="group">${GROUPS.filter(g=>g[0]!=='autres').map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</select></label><label>Catégorie<select name="tag">${Object.entries(TAGS).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('')}</select></label><label>Échéance<input name="due" type="date" value="${today()}"></label></div><label class="cb"><input name="urgent" type="checkbox"> Urgent</label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Ajouter</button></div>`
 };
@@ -478,6 +552,9 @@ const dlg=$('#dlg');
 function open(k){form=k;$('#frm').innerHTML=F[k]();dlg.showModal();$('#frm').querySelector('input')?.focus()}
 const home=()=>S.home||{id:'home',kind:'home',next:null,stats:{followers:0,hours:0,days:0,viewers:0}};
 $('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(form==='slot'){const x=window.__slot;const{virtual,...b}=x;put({...b,id:'s_'+x.date+'_'+x.key,kind:'slot',time:d.time,game:d.game.trim(),status:d.status});dlg.close();return}
+  if(form==='game'){const x=window.__game||{};put({...x,id:x.id||'g_'+uid(),kind:'game',name:d.name.trim(),col:d.col,note:+d.note||0,rem:d.rem.trim(),designer:!!d.designer,created:x.created||Date.now()});dlg.close();return}
+  if(form==='idea'){const x=window.__idea;put({...x,t:d.t.trim(),type:d.type});dlg.close();return}
   if(form==='mfa'){window.__mfaVerify&&window.__mfaVerify(d.code.trim());return}
   if(form==='pw'){if(d.pw!==d.pw2)return toast('Les deux mots de passe ne correspondent pas');window.__setPw&&window.__setPw(d.pw)}
   if(form==='next')put({...home(),next:{date:d.date,time:d.time,game:d.game.trim()}});
@@ -493,6 +570,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='vDl'){const p=b.dataset.p;window.__sbc?.storage.from('visuels').createSignedUrl(p,120,{download:vName(p.split('/').pop())}).then(({data})=>{if(data&&data.signedUrl.startsWith(window.SB_CONF.url))location.href=data.signedUrl})}
   else if(a==='vDel'){window.__vDel=b.dataset.p;open('vDelC')}
   else if(a==='vDelGo'){dlg.close();window.__sbc.storage.from('visuels').remove([window.__vDel]).then(({error})=>{toast(error?'Échec de la suppression':'Visuel supprimé');VIS.items=(VIS.items||[]).filter(x=>x.path!==window.__vDel);renderVis()})}
+  else if(a==='wPrev'){wOff--;renderPlan()}else if(a==='wNext'){wOff++;renderPlan()}else if(a==='wNow'){wOff=0;renderPlan()}
+  else if(a==='slot'){const m=mondayOff(wOff);window.__slot=[...weekSlots(m),...weekSlots(mondayOff(0))].find(x=>x.date===b.dataset.d&&x.key===b.dataset.k);if(window.__slot)open('slot')}
+  else if(a==='slotReset'){del(window.__slot.id);dlg.close()}
+  else if(a==='annCopy'){const t=annonce(mondayOff(wOff));if(!t)return toast('Aucun live avec une heure cette semaine');navigator.clipboard?.writeText(t).then(()=>toast('Annonce copiée'),()=>{window.__ann=t;open('ann')})??(window.__ann=t,open('ann'))}
+  else if(a==='gAdd'){window.__game=null;open('game')}
+  else if(a==='gEdit'){if(e.target.closest('[data-act="gMv"]'))return;window.__game=S.games.find(x=>x.id===id);if(window.__game)open('game')}
+  else if(a==='gMv'){const x=S.games.find(g=>g.id===id);if(!x)return;const i=GCOLS.findIndex(c=>c[0]===x.col)+(+b.dataset.dir);if(i<0||i>=GCOLS.length)return;put({...x,col:GCOLS[i][0],order:Date.now()})}
+  else if(a==='gDel'){const x=window.__game;dlg.close();if(x){del(x.id);toast('Jeu supprimé')}}
+  else if(a==='iF'){iFilt=b.dataset.k;renderIdeas()}
+  else if(a==='iTog'){const x=S.ideas.find(i=>i.id===id);if(x)put({...x,done:!x.done})}
+  else if(a==='iEdit'){window.__idea=S.ideas.find(i=>i.id===id);if(window.__idea)open('idea')}
+  else if(a==='iDel'){del(id);toast('Idée supprimée')}
   else if(a==='twLogin')twLogin();
   else if(a==='twSync')twSync();
   else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}
@@ -517,6 +606,11 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='vUpCat')VIS.u
 {const dz=()=>$('#vdrop');['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('#vdrop'))return;e.preventDefault();dz().classList.add('over')}));['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('#vdrop'))return;e.preventDefault();dz().classList.remove('over');if(ev==='drop')upVis(e.dataTransfer.files)}))}
 document.addEventListener('change',async e=>{const f=e.target;if(!f.matches||!f.matches('input[data-img]')||!f.files[0])return;const k=f.dataset.img;
   try{const url=await toImg(f.files[0],k==='logo'?160:192,k==='logo'?'image/png':'image/jpeg');put({...prof(),[k]:url});toast('Image mise à jour')}catch(err){toast("Impossible de lire cette image")}});
+document.addEventListener('submit',e=>{if(e.target.id!=='qIdea'&&e.target.id!=='qIdea2')return;e.preventDefault();const d=Object.fromEntries(new FormData(e.target));const t=(d.t||'').trim();if(!t)return;put({id:'i_'+uid(),kind:'idea',t,type:d.type,done:false,created:Date.now()});toast('Idée notée')});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.gcard');if(c){e.dataTransfer.setData('text/plain',c.dataset.gid);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.colb');if(c){e.preventDefault();document.querySelectorAll('.colb.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('.colb');if(c&&!c.contains(e.relatedTarget))c.classList.remove('over')});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.colb');if(!c)return;e.preventDefault();c.classList.remove('over');const x=S.games.find(g=>g.id===e.dataTransfer.getData('text/plain'));if(x&&x.col!==c.dataset.col)put({...x,col:c.dataset.col,order:Date.now()})});
 document.addEventListener('submit',e=>{if(e.target.id!=='preF')return;e.preventDefault();const t=new FormData(e.target).get('t').trim();if(!t)return;const D=preDoc();put({...D,items:[...(D.items||[]),{id:'p'+uid(),t,done:false}]})});
 document.addEventListener('submit',e=>{if(e.target.id!=='lkF')return;e.preventDefault();const d=Object.fromEntries(new FormData(e.target));let u=d.u.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:\/\//i,'https://');
   if(!okUrl(u))return toast('Adresse invalide');put({...prof(),links:[...myLinks(),{n:d.n.trim(),u}]});toast('Lien ajouté')});
