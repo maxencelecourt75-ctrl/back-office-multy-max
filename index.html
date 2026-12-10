@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Back Office Multy_Max</title>
+<meta name="claude:search" content="Back office de streamer Twitch : un tableau de bord pour préparer ses lives. On y voit le prochain live, la progression vers l'affiliation Twitch, les tâches à faire et la checklist d'identité visuelle, avec une barre latérale d'onglets. Interface sobre façon SaaS, dans l'esprit d'un tableau de bord Notion ou Linear.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme et efficace, un outil qu'on ouvre avant chaque live
+   IDEA: le back-office SaaS (réf. FlowPilot) : sidebar, brief du jour, cartes, liste d'actions
+   PICTURE: l'outil lui-même : bannière prochain live, 4 cartes affiliation, liste du jour, checklist
+   COLOUR and TYPE: blanc et gris neutres, noir pour l'action, bleu ciel en accent ; Inter
+   LAYOUT: sidebar fixe 240px + contenu (liste à gauche, identité visuelle à droite) */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f7,#0e0e10);--card:light-dark(#fff,#17171a);--line:light-dark(#e7e7ea,#2a2a30);--ink:light-dark(#111113,#f1f1f3);--mut:light-dark(#6c6c74,#9c9ca5);--soft:light-dark(#f3f3f5,#202024);--btn:light-dark(#151517,#f1f1f3);--btnInk:light-dark(#fff,#111113);--acc:light-dark(#2f9be0,#5cb8f2);--accSoft:light-dark(#e6f4fd,#15293a);--ok:light-dark(#1f9d55,#3ccf7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13px;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--soft)}.btn.dark{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}.btn.dark:hover{opacity:.88}
+.btn.ghost{border-color:transparent;background:none;padding:0 8px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.SB_CONF={url:"https://eskltkxgmdyjckinbqzg.supabase.co",key:"sb_publishable_Ucmuf3GATLxBKwYHlulo_A_-ZO1PZwU"}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;padding:16px 12px;background:var(--card);border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;font-weight:700;font-size:15px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--btn);color:var(--btnInk);display:grid;place-items:center;font-size:12px;font-weight:700}
+.chan{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;text-decoration:none}
+.logo,.av{overflow:hidden}.pp{width:100%;height:100%;object-fit:cover;display:block}
+.chan b{display:block;font-size:13px}.chan small{color:var(--mut);font-size:12px}
+.av{width:30px;height:30px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500}
+.nav a:hover{background:var(--soft)}.nav a.on{background:var(--soft);font-weight:600}
+.nav a .n{margin-left:auto;font-size:11px;font-weight:600;background:var(--btn);color:var(--btnInk);border-radius:20px;padding:1px 7px}
+.nav a .soon{margin-left:auto;font-size:11px;color:var(--mut)}
+.sec{font-size:11px;font-weight:600;color:var(--mut);padding:14px 10px 4px;letter-spacing:.02em}
+.nav a svg.ext{width:14px;height:14px;margin-left:auto;color:var(--mut)}
+.aff{margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.aff .row{display:flex;justify-content:space-between;font-size:12px;font-weight:600}.aff small{display:block;color:var(--mut);font-size:12px;margin-top:6px}
+.bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--btn);border-radius:5px;transition:width .4s}
+.me{display:flex;align-items:center;gap:10px;padding:12px 6px 0}.me b{display:block;font-size:13px}.me small{color:var(--mut);font-size:12px}
+</style>
+<div class="app">
+<aside class="side">
+  <div class="brand"><span class="logo"><img class="pp" src="pp.jpg" alt="Multy_Max"></span>Back Office</div>
+  <a class="chan" href="https://www.twitch.tv/multy_max"><span class="av"><img class="pp" src="pp.jpg" alt="Multy_Max"></span><span><b>Multy_Max</b><small>Chaîne Twitch</small></span></a>
+  <nav class="nav" id="nav"></nav>
+  <div class="sec">RACCOURCIS</div>
+  <nav class="nav" id="links"></nav>
+  <div class="aff"><div class="row"><span>Affiliation</span><span id="affN">0 / 4</span></div><div class="bar"><i id="affBar" style="width:0"></i></div><small id="affTxt">Critères atteints sur 30 jours</small></div>
+  <div class="me"><span class="av"><img class="pp" src="pp.jpg" alt="Multy_Max"></span><span style="flex:1"><b>Max</b><small>twitch.tv/multy_max</small></span><button class="btn ghost" id="logout" hidden title="Se déconnecter" style="padding:0 6px">Quitter</button></div>
+</aside>
+
+<style>
+.main{display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 28px;background:var(--card);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:15px;font-weight:600}.top small{color:var(--mut);font-size:12px}
+.srch{margin-left:auto;display:flex;align-items:center;gap:8px;height:34px;width:min(300px,40vw);padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--mut)}
+.srch input{border:0;background:none;outline:none;width:100%;font-size:13px;color:var(--ink)}
+.ib{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.wrap{padding:22px 28px 40px;max-width:1240px;width:100%;display:flex;flex-direction:column;gap:16px}
+.notice{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:var(--accSoft);font-size:13px}
+</style>
+<main class="main">
+  <header class="top">
+    <div><h1 id="title">Accueil</h1><small id="today"></small></div>
+    <label class="srch">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche">
+    </label>
+    <a class="ib" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" title="Gestionnaire de stream Twitch"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/></svg></a>
+    <span class="av" style="border-radius:50%"><img class="pp" src="pp.jpg" alt="Multy_Max"></span>
+  </header>
+
+  <div class="wrap" id="v-home">
+    <div id="state"></div>
+
+<style>
+.live{display:flex;align-items:center;gap:14px;padding:14px 16px}
+.live .ico{width:38px;height:38px;border-radius:10px;background:var(--btn);color:var(--btnInk);display:grid;place-items:center;flex:none}
+.live b{display:block;font-size:14px}.live p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.live .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-right:6px;vertical-align:1px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat{padding:16px}
+.stat .h{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;font-weight:500}
+.stat .h svg{width:16px;height:16px}
+.stat .v{font-size:28px;font-weight:700;margin:10px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .v span{font-size:14px;color:var(--mut);font-weight:500;letter-spacing:0}
+.stat small{color:var(--mut);font-size:12px}.stat small.ok{color:var(--ok);font-weight:600}
+.stat .bar i.done{background:var(--ok)}
+.shead{display:flex;align-items:center;gap:10px}
+.shead h2{margin:0;font-size:14px;font-weight:600}
+.cnt{font-size:11px;font-weight:600;background:var(--soft);border-radius:20px;padding:1px 8px;color:var(--mut)}
+.shead .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.small{font-size:12px;color:var(--mut)}
+</style>
+    <div id="homeTop" style="display:flex;flex-direction:column;gap:16px">
+    <section class="card live" id="live"></section>
+
+    <div class="shead"><h2>Progression vers l'affiliation</h2><span class="small">30 derniers jours · saisie manuelle</span>
+      <div class="r"><button class="btn ghost" data-act="stats"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Mettre à jour</button></div></div>
+    <section class="stats" id="stats"></section>
+    </div>
+
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.list{overflow:hidden}
+.task{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.tic{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--mut)}
+.tic svg{width:16px;height:16px}
+.tb{flex:1}.tb .t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:600}
+.tb p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.task .when{font-size:12px;color:var(--mut);white-space:nowrap}.task .when.late{color:#d93d42;font-weight:600}
+.task .x{opacity:0;width:30px;height:30px;border:0;background:none;color:var(--mut);border-radius:8px;display:grid;place-items:center}
+.task:hover .x,.task .x:focus-visible{opacity:1}.task .x:hover{background:var(--soft)}
+.task.done .t span.tt{text-decoration:line-through;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.c-red{background:light-dark(#fdecec,#3a1719);color:light-dark(#d1373d,#ff8a8e)}
+.c-blue{background:light-dark(#e6f2fd,#142838);color:light-dark(#1f7fd0,#6dc0f5)}
+.c-amber{background:light-dark(#fdf3e1,#36290f);color:light-dark(#c27803,#f5b94a)}
+.c-green{background:light-dark(#e6f6ec,#12301d);color:light-dark(#1f8a4c,#5fd08e)}
+.c-violet{background:light-dark(#f0ecfd,#251d3d);color:light-dark(#6d4fd6,#ab97ff)}
+.c-pink{background:light-dark(#fdebf4,#3a1729);color:light-dark(#c4307c,#f28cbf)}
+.c-teal{background:light-dark(#e3f6f5,#10302e);color:light-dark(#11847c,#5fd3c9)}
+.c-grey{background:var(--soft);color:var(--mut)}
+.empty{padding:28px 16px;text-align:center;color:var(--mut)}
+details.grp>summary{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;list-style:none;background:var(--soft);border-top:1px solid var(--line)}
+details.grp:first-child>summary{border-top:0}details.grp>summary::-webkit-details-marker{display:none}
+.chev{width:14px;height:14px;transition:transform .15s}details[open]>summary .chev{transform:rotate(90deg)}
+details.grp>summary b{white-space:nowrap}details.grp .sub{margin-left:auto;text-align:right}
+details.grp .task:first-of-type{border-top:1px solid var(--line)}
+details.fin summary{cursor:pointer;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mut);list-style:none}
+details.grp>summary{display:flex;align-items:center;gap:8px;padding:11px 14px;cursor:pointer;list-style:none;background:var(--soft);border-top:1px solid var(--line)}
+details.grp:first-child>summary{border-top:0}details.grp>summary::-webkit-details-marker{display:none}
+.chev{width:14px;height:14px;transition:transform .15s}details[open]>summary .chev{transform:rotate(90deg)}
+details.grp .sub{margin-left:auto;text-align:right}
+details.grp .task:first-of-type{border-top:1px solid var(--line)}
+details.fin summary::-webkit-details-marker{display:none}
+</style>
+    <div class="cols">
+      <div id="prioBox" style="display:flex;flex-direction:column;gap:12px">
+        <div class="shead"><h2>À faire en priorité</h2><div class="r"><a class="btn" href="#todo">Voir toute la to-do</a></div></div>
+        <section class="card list" id="prio"></section>
+      </div>
+      <div id="todoBox" style="display:flex;flex-direction:column;gap:12px">
+        <div class="shead"><h2>À faire</h2><span class="cnt" id="tN">0</span>
+          <div class="r"><button class="btn ghost" data-act="reset">Réimporter</button><button class="btn" data-act="addTask"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button></div></div>
+        <section class="card list" id="tasks"></section>
+        <div class="shead" style="margin-top:6px"><h2>Chaque semaine</h2><span class="cnt" id="wN">0</span><div class="r"><span class="small">Remis à zéro le lundi</span></div></div>
+        <section class="card list" id="week"></section>
+      </div>
+
+<style>
+.setup{padding:16px}
+.setup .hd{display:flex;justify-content:space-between;align-items:baseline}.setup h2{margin:0;font-size:14px}
+.row2{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row2:first-of-type{border-top:0}
+.ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);background:none;display:grid;place-items:center;flex:none;padding:0;color:#fff}
+.ck svg{width:13px;height:13px;stroke-width:2.6}
+.row2.on .ck{background:var(--ok);border-color:var(--ok)}
+.row2 .tb b{font-size:13px;display:block}.row2 .tb small{color:var(--mut);font-size:12px}
+.row2.on .tb b{text-decoration:line-through;color:var(--mut)}
+.setup .bar{margin:10px 0 8px}
+</style>
+      <section class="card setup" id="idv"></section>
+    </div>
+  </div>
+
+<style>
+.ph{margin:22px 28px;padding:56px 24px;text-align:center}
+.ph .ico{width:48px;height:48px;margin:0 auto 14px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.ph h2{margin:0 0 6px;font-size:18px}.ph p{margin:0 auto;max-width:44ch;color:var(--mut)}
+</style>
+  <section class="card ph" id="v-other" hidden></section>
+</main>
+</div>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:14px;padding:0;width:min(420px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(0 0 0/.35)}
+dialog form{padding:20px;display:flex;flex-direction:column;gap:12px}
+dialog h3{margin:0 0 4px;font-size:16px}
+dialog label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
+dialog label.cb{flex-direction:row;align-items:center;gap:8px}
+dialog input:not([type=checkbox]),dialog select{height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:15px}
+dialog .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--btn);color:var(--btnInk);padding:9px 16px;border-radius:10px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{display:none}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}}
+</style>
+<style>
+.login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg)}
+.login form{width:min(380px,92vw);padding:28px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.login img{width:56px;height:56px;border-radius:14px;margin:0 auto 4px}
+.login h2{margin:0;font-size:18px}.login p{margin:0;color:var(--mut);font-size:13px}
+.login input{height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px}
+.login .btn{height:42px;justify-content:center}
+</style>
+<div class="login" id="login" hidden><form class="card" id="loginF"><img src="pp.jpg" alt=""><h2>Back Office Multy_Max</h2><p id="loginMsg">Entre ton email : tu reçois un lien pour te connecter.</p><input id="loginE" type="email" required placeholder="ton@email.fr" autocomplete="email"><button class="btn dark">Recevoir le lien</button></form></div>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',pad:'<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',cart:'<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',live:'<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12 5 5 9-10"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',chev:'<path d="m9 6 6 6-6 6"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
+const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
+const TAGS={contenu:['Contenu','teal','bulb'],visuel:['Visuel','blue','image'],achat:['Achat','amber','cart'],communaute:['Communauté','green','users'],planning:['Planning','violet','cal'],clip:['Clip','pink','film'],setup:['Setup','grey','gear']};
+const VIEWS=[['accueil','Accueil','home'],['todo','To-do','check'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['jeux','Jeux à tester','pad',3,'Un tableau en colonnes (À tester, En cours, Testé, Pas pour moi) avec note, remarque et tag « angle designer ».'],['idees','Idées de contenu','bulb',4,'Tes idées de clips, de reacts et de sujets BD au même endroit.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
+const LINKS=[['Gestionnaire de stream','https://dashboard.twitch.tv/u/multy_max/stream-manager'],['StreamElements','https://streamelements.com/dashboard'],['YouTube Studio','https://studio.youtube.com'],['TikTok','https://www.tiktok.com/@multy_max'],['Discord','https://discord.com/app']];
+const AFF=[['followers','Followers','heart',25,''],['hours','Heures de live','clock',4,' h'],['days','Jours de stream','cal',4,''],['viewers','Moyenne de viewers','eye',3,'']];
+const RECUR=[['annonce','Annoncer les lives de la semaine','Le dimanche, sur Discord et TikTok',1,'communaute'],['clips','Faire des clips TikTok','Clips gaming de la semaine',2,'clip'],['raids','Passer sur les lives des autres','Et raider en fin de live',3,'communaute'],['vod','Poster les VOD sur YouTube','Après chaque live',1,'clip']];
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>iso(new Date());
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const diff=s=>Math.round((pd(s)-pd(today()))/864e5);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const longD=s=>pd(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const due=s=>{if(!s)return['',0];const n=diff(s);return[n===0?"Aujourd'hui":n===1?'Demain':n===-1?'Hier':n<0?'En retard':pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}),n<0]};
+const hfr=t=>t?t.replace(':','h'):'';
+const monday=()=>{const d=new Date(),k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return iso(d)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+function seed(){
+  const T=[
+['planning','Revoir le planning de stream','planning','Jours, horaires, durée, puis mettre à jour le panneau Planning'],
+['planning','Remplir l\'agenda de la chaîne Twitch','planning',''],
+['achats','Commander la carte de capture Elgato Neo','achat','99,99 € chez Boulanger · priorité n°1',1],
+['achats','Commander la webcam Elgato Facecam Neo','achat','37,99 € sur Amazon · vérifier la couleur'],
+['achats','Revérifier les prix du setup PC, puis commander','achat','PC PcCom Ready (1 179 €), écran AOC 24G50F, clavier Corsair K55 Core AZERTY, tapis Fox Spirit XXL'],
+['achats','Vérifier que les bras d\'écran pivotent à 90°','setup','Pour l\'écran vertical'],
+['ps5','Désactiver le HDCP sur la PS5','setup','Système → HDMI'],
+['ps5','Brancher PS5 → Neo → Mac','setup','Puis ajouter la source dans OBS'],
+['ps5','Régler OBS','setup','Encodeur Apple VT H264 Hardware, 1080p60, ~6 000 kbps'],
+['ps5','Ajouter la webcam et le micro du casque dans OBS','setup',''],
+['ps5','Faire un live test','setup','Qualité image, son, latence'],
+['communaute','Présentation postée sur le Discord PetitStream','communaute','',0,1],
+['communaute','Rejoindre les Discord d\'entraide','communaute','SoutienPetitsStreams, Zero Absolu, StreamRunners'],
+['positionnement','Choisir la promesse en une phrase','contenu',''],
+['positionnement','Segment interfaces de jeux vidéo','contenu','HUD, menus, inventaires, cartes · nom à choisir'],
+['positionnement','Moments à thème','contenu','Parler BD + recos, react sur certains sujets'],
+['positionnement','Personnage RP','contenu','Quand le PC sera là · piste : designer / créateur d\'enseignes et de logos en ville'],
+['positionnement','Séries TikTok','clip','« Interfaces de GTA VI », clips gaming'],
+['pc','Installer OBS sous Windows','setup','Et récupérer les scènes du Mac'],
+['pc','Mettre l\'écran AOC 24G50F en portrait','setup','Avec le chat'],
+['pc','Régler l\'écran principal en 1080p 320 Hz','setup',''],
+['pc','Revendre le Lenovo L27i-30','achat','~50–70 € d\'occasion'],
+['plus','Micro Fifine AmpliGame AM8','achat','~45–55 €'],
+['plus','Bras de micro','achat','~20–30 €'],
+['plus','Lampe LED face caméra','achat','~20–40 €']];
+  const V=[['Photo de profil','Terminé','',1],['Écran En jeu','Finaliser le cadre cam : taille, position, style','Finaliser',0],['Alertes','Choisir un son, StreamElements (follow, raid, sub), tester dans OBS','Mettre en place',0],['Planning de stream','Revoir les créneaux (panneau + agenda Twitch)','Revoir',0],['Panneaux','Textes (À propos, Règles, Planning, YouTube, TikTok, Soutenir) + titres en Cheers Big Sans','Réécrire',0],['Bannière','À retravailler','Retravailler',0],['Stickers','Refaire, autre méthode ou remplacer','Décider',0],['Emotes de follower','Topette, Piñata, Galère, Cœur, Chill · après les stickers','Lancer',0]];
+  return[{id:'home',kind:'home',next:null,stats:{followers:0,hours:0,days:0,viewers:0},statsAt:''},
+    ...T.map((t,i)=>({id:'t_'+pad(i)+uid(),kind:'task',group:t[0],title:t[1],tag:t[2],note:t[3],urgent:!!t[4],done:!!t[5],doneAt:t[5]?1:0,due:'',order:i,created:Date.now()+i})),
+    ...V.map((v,i)=>({id:'v_'+i,kind:'idv',title:v[0],note:v[1],action:v[2],done:!!v[3],order:i}))];
+}
+const GROUPS=[['planning','Planning','Lundi ou mardi 17h30–18h30 · jeudi 17h30–18h · samedi 9h–10h'],['achats','Achats',''],['ps5','Streamer la PS5 via OBS','Dès que la carte Neo arrive'],['communaute','Communauté',''],['positionnement','Positionnement','Plus tard : pour l\'instant uniquement du gaming',1],['pc','Quand le PC arrive','',1],['plus','Plus tard','',1],['autres','Autres','']];
+const openG=new Set(GROUPS.filter(g=>!g[3]).map(g=>g[0]));
+let S={home:null,tasks:[],idv:[],week:null},mode='loading',col=null,q='';
+const load=docs=>{S={home:null,tasks:[],idv:[],week:null};for(const d of docs){if(d.kind==='home')S.home=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
+const local=()=>{if(mode==='live')return;mode='local';load(seed());render()};
+function put(o){const{id,...rest}=o;const k=o.kind==='task'?'tasks':o.kind==='idv'?'idv':null;
+  if(k){const a=S[k],i=a.findIndex(x=>x.id===id);i<0?a.push(o):a[i]=o}else S[o.kind]=o;render();
+  if(mode==='live'&&col)col.doc(id).set(rest).catch(()=>toast("Échec de l'enregistrement"));}
+function del(id){S.tasks=S.tasks.filter(t=>t.id!==id);render();if(mode==='live'&&col)col.doc(id).delete().catch(()=>toast('Échec de la suppression'))}
+async function reimport(){if(!col||mode!=='live')return;const old=[...S.tasks,...S.idv];const fresh=seed().filter(o=>o.kind!=='home');for(const o of old){try{await col.doc(o.id).delete()}catch(e){}}S.tasks=fresh.filter(o=>o.kind==='task');S.idv=fresh.filter(o=>o.kind==='idv');render();for(const o of fresh){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){return toast("Échec de l'import")}}toast('To-do complète importée')}
+async function importSeed(){if(!col)return;mode='live';const all=seed();load(all);render();for(const o of all){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){toast("Échec de l'import");return}}toast('Données importées')}
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function renderSide(){
+  const h=(location.hash||'#accueil').slice(1);
+  $('#nav').innerHTML=VIEWS.map(v=>`<a href="#${v[0]}" class="${v[0]===h?'on':''}">${ic(v[2])}${v[1]}${v[0]==='todo'&&S.tasks.filter(t=>!t.done).length?`<span class="n">${S.tasks.filter(t=>!t.done).length}</span>`:v[3]?`<span class="soon">Étape ${v[3]}</span>`:''}</a>`).join('');
+  $('#links').innerHTML=LINKS.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${ic('live')}${l[0]}${ic('ext','i ext')}</a>`).join('');
+  const st=S.home?.stats||{};const n=AFF.filter(a=>(+st[a[0]]||0)>=a[3]).length;
+  $('#affN').textContent=n+' / 4';$('#affBar').style.width=n*25+'%';
+  $('#affTxt').textContent=n===4?'Tous les critères sont atteints !':'25 follows, 4 h, 4 jours, 3 viewers';
+}
+function renderLive(){
+  const n=S.home?.next,el=$('#live');
+  if(!n||!n.date){el.innerHTML=`<span class="ico">${ic('live')}</span><div><b>Aucun live prévu</b><p>Planifie ton prochain live pour l'afficher ici.</p></div><div class="acts"><button class="btn dark" data-act="next">Planifier</button></div>`;return}
+  const d=diff(n.date),when=d===0?"Aujourd'hui":d===1?'Demain':d>1?`Dans ${d} jours`:'Passé';
+  el.innerHTML=`<span class="ico">${ic('live')}</span><div><b>${d<0?'Dernier live prévu : ':'<span class="dot"></span>Prochain live : '}${esc(cap(longD(n.date)))}${n.time?' à '+esc(hfr(n.time)):''}</b><p>${esc(n.game||'Jeu à choisir')} · ${when}${d<0?' · planifie le suivant':''}</p></div><div class="acts"><button class="btn" data-act="next">Modifier</button><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">C'est parti</a></div>`;
+}
+function renderStats(){
+  const st=S.home?.stats||{};
+  $('#stats').innerHTML=AFF.map(a=>{const v=+st[a[0]]||0,ok=v>=a[3],r=Math.round(Math.max(0,a[3]-v)*10)/10;
+    return`<div class="card stat"><div class="h">${ic(a[2])}${a[1]}</div><div class="v">${String(v).replace('.',',')}${a[4]}<span> / ${a[3]}${a[4]}</span></div><div class="bar"><i class="${ok?'done':''}" style="width:${Math.min(100,v/a[3]*100)}%"></i></div><small class="${ok?'ok':''}" style="display:block;margin-top:8px">${ok?'Critère atteint':'Encore '+String(r).replace('.',',')+a[4]+' pour l\'affiliation'}</small></div>`}).join('');
+}
+function taskRow(t){
+  const g=TAGS[t.tag]||TAGS.setup,[w,late]=due(t.due);
+  return`<div class="task${t.done?' done':''}"><span class="tic">${ic(g[2])}</span><div class="tb"><div class="t"><span class="tt">${esc(t.title)}</span>${t.urgent&&!t.done?'<span class="pill c-red">Urgent</span>':''}<span class="pill c-${g[1]}">${g[0]}</span></div>${t.note?`<p>${esc(t.note)}</p>`:''}</div>${t.done?'':`<span class="when${late?' late':''}">${esc(w)}</span>`}<button class="x" data-act="del" data-id="${esc(t.id)}" aria-label="Supprimer">${ic('x')}</button>${t.done?`<button class="btn" data-act="undo" data-id="${esc(t.id)}">${ic('undo')}Rouvrir</button>`:`<button class="btn${t.urgent?' dark':''}" data-act="done" data-id="${esc(t.id)}">Fait</button>`}</div>`;
+}
+function renderTasks(){
+  const m=t=>!q||t.title.toLowerCase().includes(q)||(t.note||'').toLowerCase().includes(q);
+  const gid=t=>GROUPS.some(g=>g[0]===t.group)?t.group:'autres';
+  $('#tN').textContent=S.tasks.filter(t=>!t.done).length;
+  const html=GROUPS.map(g=>{const all=S.tasks.filter(t=>gid(t)===g[0]&&m(t));if(!all.length)return'';
+    const op=all.filter(t=>!t.done).sort((a,b)=>(b.urgent-a.urgent)||((a.order??1e9)-(b.order??1e9))||(a.created-b.created));
+    const fin=all.filter(t=>t.done);const on=q||openG.has(g[0]);
+    return`<details class="grp" data-g="${g[0]}"${on?' open':''}><summary>${ic('chev','i chev')}<b>${g[1]}</b><span class="cnt">${op.length?op.length:'✓'}</span>${g[2]?`<span class="small sub">${esc(g[2])}</span>`:''}</summary>${op.map(taskRow).join('')}${fin.map(taskRow).join('')}</details>`}).join('');
+  $('#tasks').innerHTML=html||`<div class="empty">${q?'Aucune tâche ne correspond à ta recherche.':'Rien à faire pour l\'instant. Profite !'}</div>`;
+}
+function renderPrio(){
+  const gi=t=>{const i=GROUPS.findIndex(g=>g[0]===t.group);return i<0?99:i};
+  const lazy=new Set(GROUPS.filter(g=>g[3]).map(g=>g[0]));
+  const L=S.tasks.filter(t=>!t.done&&!lazy.has(t.group)).sort((a,b)=>(b.urgent-a.urgent)||(gi(a)-gi(b))||((a.order??1e9)-(b.order??1e9))).slice(0,5);
+  $('#prio').innerHTML=L.length?L.map(taskRow).join(''):`<div class="empty">Rien d'urgent. Profite !</div>`;
+}
+const wk=()=>S.week&&S.week.monday===monday()?S.week.c||{}:{};
+function renderWeek(){
+  const c=wk(),tot=RECUR.reduce((a,x)=>a+x[3],0),n=RECUR.reduce((a,x)=>a+Math.min(x[3],c[x[0]]||0),0);
+  $('#wN').textContent=n+' / '+tot;
+  $('#week').innerHTML=RECUR.map(x=>{const v=Math.min(x[3],c[x[0]]||0),ok=v>=x[3],g=TAGS[x[4]];
+    return`<div class="task${ok?' done':''}"><span class="tic">${ic(g[2])}</span><div class="tb"><div class="t"><span class="tt">${x[1]}</span><span class="pill c-${g[1]}">${g[0]}</span></div><p>${x[2]}</p></div><span class="when" style="font-weight:600;${ok?'color:var(--ok)':''}">${v} / ${x[3]}</span>${v?`<button class="x" style="opacity:1" data-act="wk-" data-id="${x[0]}" aria-label="Retirer un">${ic('undo')}</button>`:''}${ok?`<span class="btn" style="color:var(--ok);border-color:transparent">${ic('ok')}Fait</span>`:`<button class="btn" data-act="wk+" data-id="${x[0]}">${x[3]>1?'+1':'Fait'}</button>`}</div>`}).join('');
+}
+function renderIdv(){
+  const n=S.idv.filter(v=>v.done).length,t=S.idv.length||1;
+  $('#idv').innerHTML=`<div class="hd"><h2>Identité visuelle</h2><span class="small">${n} sur ${S.idv.length} faits</span></div><div class="bar"><i style="width:${n/t*100}%"></i></div>`+S.idv.map(v=>`<div class="row2${v.done?' on':''}"><button class="ck" data-act="idv" data-id="${esc(v.id)}" aria-label="${v.done?'Marquer à faire':'Marquer fait'}">${v.done?ic('ok'):''}</button><div class="tb" style="flex:1"><b>${esc(v.title)}</b><small>${esc(v.note)}</small></div>${v.done?'':`<button class="btn" data-act="idv" data-id="${esc(v.id)}">${esc(v.action||'Fait')}</button>`}</div>`).join('');
+}
+function renderState(){
+  const el=$('#state');
+  el.innerHTML=mode==='loading'?`<div class="notice">Chargement de tes données…</div>`:mode==='empty'?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Bienvenue dans ton back office</b><div class="small">Importe ta to-do actuelle (achats, identité visuelle, communauté) pour démarrer.</div></div><button class="btn dark" data-act="import">Importer</button></div>`:mode==='local'?`<div class="notice">Sauvegarde indisponible dans cette vue : tes changements ne seront pas gardés.</div>`:(mode==='live'&&!S.tasks.some(t=>t.group))?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Ta to-do complète est prête</b><div class="small">Planning, Achats, Streamer la PS5, Communauté, Positionnement, Quand le PC arrive, Plus tard. Elle remplace la liste actuelle.</div></div><button class="btn dark" data-act="doReset">Charger ma to-do</button></div>`:'';
+}
+function render(){
+  const h=(location.hash||'#accueil').slice(1),v=VIEWS.find(x=>x[0]===h)||VIEWS[0];
+  $('#title').textContent=v[1];$('#today').textContent=cap(longD(today()));
+  renderSide();
+  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('#prioBox').hidden=!home||isTodo;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home;$('.srch').style.visibility=isTodo?'':'hidden';
+  if(!home){$('#v-other').innerHTML=`<div class="ico">${ic(v[2])}</div><h2>${v[1]}</h2><p>${v[4]}</p><p class="small" style="margin-top:10px">Arrive à l'étape ${v[3]}.</p>`;return}
+  renderState();
+  if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
+  renderLive();renderStats();renderTasks();renderPrio();renderWeek();renderIdv();
+}
+
+const F={
+  next:()=>{const n=S.home?.next||{};return`<h3>Prochain live</h3><div class="g2"><label>Date<input name="date" type="date" required value="${esc(n.date||plus(1))}"></label><label>Heure<input name="time" type="time" value="${esc(n.time||'18:00')}"></label></div><label>Jeu prévu<input name="game" maxlength="60" placeholder="Battlefield 6" value="${esc(n.game||'')}"></label><div class="ft">${n.date?'<button class="btn ghost" type="button" data-act="clearNext">Retirer</button>':''}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
+  stats:()=>{const s=S.home?.stats||{};return`<h3>Mes chiffres sur 30 jours</h3><p class="small" style="margin:0">À reprendre dans le tableau de bord Twitch, rubrique Succès.</p><div class="g2">${AFF.map(a=>`<label>${a[1]}<input name="${a[0]}" type="number" min="0" step="${a[0]==='followers'||a[0]==='days'?1:0.1}" value="${esc(s[a[0]]||0)}"></label>`).join('')}</div><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
+  reset:()=>`<h3>Réimporter la to-do complète ?</h3><p class="small" style="margin:0">Tes tâches et ta checklist Identité visuelle actuelles seront remplacées par la to-do du 10/12. Ton prochain live, tes chiffres et le bloc Chaque semaine ne bougent pas.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="doReset">Réimporter</button></div>`,
+  task:()=>`<h3>Nouvelle tâche</h3><label>Tâche<input name="title" required maxlength="90" placeholder="Monter le clip TikTok de samedi"></label><label>Détail<input name="note" maxlength="120" placeholder="Optionnel"></label><div class="g2"><label>Section<select name="group">${GROUPS.filter(g=>g[0]!=='autres').map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</select></label><label>Catégorie<select name="tag">${Object.entries(TAGS).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('')}</select></label><label>Échéance<input name="due" type="date" value="${today()}"></label></div><label class="cb"><input name="urgent" type="checkbox"> Urgent</label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Ajouter</button></div>`
+};
+let form='';
+const dlg=$('#dlg');
+function open(k){form=k;$('#frm').innerHTML=F[k]();dlg.showModal();$('#frm').querySelector('input')?.focus()}
+const home=()=>S.home||{id:'home',kind:'home',next:null,stats:{followers:0,hours:0,days:0,viewers:0}};
+$('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(form==='next')put({...home(),next:{date:d.date,time:d.time,game:d.game.trim()}});
+  if(form==='stats')put({...home(),stats:Object.fromEntries(AFF.map(a=>[a[0],Math.max(0,+d[a[0]]||0)])),statsAt:today()});
+  if(form==='task'){openG.add(d.group);put({id:'t_'+uid(),kind:'task',group:d.group,title:d.title.trim(),note:d.note.trim(),tag:d.tag,due:d.due,urgent:!!d.urgent,done:false,created:Date.now()})}
+  dlg.close();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(mode==='loading'&&a!=='close')return;
+  if(a==='close')dlg.close();
+  else if(a==='next'||a==='stats')open(a);
+  else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}
+  else if(a==='clearNext'){put({...home(),next:null});dlg.close()}
+  else if(a==='import')importSeed();
+  else if(a==='reset')open('reset');
+  else if(a==='doReset'){dlg.close();reimport()}
+  else if(a==='done'||a==='undo'){const t=S.tasks.find(x=>x.id===id);if(t)put({...t,done:a==='done',doneAt:a==='done'?Date.now():0});if(a==='done')toast('Bien joué !')}
+  else if(a==='del'){const t=S.tasks.find(x=>x.id===id);if(t){del(id);toast('Tâche supprimée')}}
+  else if(a==='wk+'||a==='wk-'){if(mode==='empty')return toast("Importe d'abord tes données");const c={...wk()},x=RECUR.find(r=>r[0]===id);c[id]=Math.max(0,Math.min(x[3],(c[id]||0)+(a==='wk+'?1:-1)));put({id:'week',kind:'week',monday:monday(),c});if(a==='wk+'&&c[id]>=x[3])toast('Bien joué !')}
+  else if(a==='idv'){const v=S.idv.find(x=>x.id===id);if(v)put({...v,done:!v.done})}
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.grp')&&!q){d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g)}},true);
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTasks()});
+addEventListener('hashchange',render);
+render();
+
+async function initSB(){
+  const sb=window.supabase.createClient(window.SB_CONF.url,window.SB_CONF.key);
+  const {data:{session}}=await sb.auth.getSession();
+  if(/access_token|error_description/.test(location.hash))history.replaceState(null,'',location.pathname+'#accueil');
+  if(!session){
+    $('#login').hidden=false;
+    sb.auth.onAuthStateChange((ev,ss)=>{if(ss)location.reload()});
+    $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const email=$('#loginE').value.trim();
+      const{error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+      $('#loginMsg').textContent=error?'Erreur : '+error.message:'C\'est envoyé ! Ouvre le lien reçu par email sur cet appareil.'});
+    return}
+  const me=session.user.id,T='bo_items';
+  $('#logout').hidden=false;$('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+  const chk=r=>{if(r.error)throw r.error};
+  col={doc:id=>({set:d=>sb.from(T).upsert({user_id:me,id,data:d,updated_at:new Date().toISOString()}).then(chk),delete:()=>sb.from(T).delete().eq('user_id',me).eq('id',id).then(chk)})};
+  const{data,error}=await sb.from(T).select('id,data');
+  if(error){col=null;toast('Erreur de chargement Supabase');return local()}
+  if(!data.length){mode='empty';return render()}
+  mode='live';load(data.map(x=>({...x.data,id:x.id})));render();
+}
+(async()=>{
+  if(window.SB_CONF&&window.supabase){try{await initSB()}catch(e){local()}return}
+  const tm=setTimeout(local,10000);
+  try{
+    const db=await window.claude?.use('db'),user=await window.claude?.use('user');
+    if(!db||!user){clearTimeout(tm);return local()}
+    const me=await user.id();
+    col=db.collection('data/users/'+me);
+    col.onSnapshot(snap=>{
+      if(!snap.docs.length){if(snap.metadata&&snap.metadata.fromCache)return;clearTimeout(tm);if(mode!=='live'){mode='empty';render()}return}
+      clearTimeout(tm);mode='live';load(snap.docs.map(d=>({...d.data(),id:d.id})));render();
+    },()=>{clearTimeout(tm);local()});
+  }catch(e){clearTimeout(tm);local()}
+})();
+}
+</script>
+</body>
+</html>
