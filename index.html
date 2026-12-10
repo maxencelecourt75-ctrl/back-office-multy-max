@@ -221,6 +221,24 @@ details.fin summary::-webkit-details-marker{display:none}
 .state-on{color:var(--ok);font-weight:600}
 @media(max-width:900px){.pgrid{grid-template-columns:1fr}}
 </style>
+<style>
+.vtool{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{height:32px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:500;color:var(--mut)}
+.chip.on{background:var(--btn);color:var(--btnInk);border-color:var(--btn)}.chip span{opacity:.6;margin-left:4px}
+.vup{margin-left:auto;display:flex;gap:8px;align-items:center}.vup select{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:13px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.vc{overflow:hidden;display:flex;flex-direction:column}
+.vc .th{aspect-ratio:16/10;background:repeating-conic-gradient(var(--soft) 0 25%,var(--card) 0 50%) 0 0/16px 16px;display:grid;place-items:center;border-bottom:1px solid var(--line)}
+.vc .th img,.vc .th video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.vc .th audio{width:90%}
+.vc .mt{padding:10px 12px;display:flex;align-items:center;gap:8px}.vc .mt div{flex:1;min-width:0}.vc .mt b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vc .mt small{color:var(--mut);font-size:12px}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mut)}.drop.over{border-color:var(--acc);background:var(--accSoft)}
+</style>
+  <div class="wrap" id="v-vis" hidden>
+    <div class="vtool" id="vtool"></div>
+    <div class="drop" id="vdrop">Glisse tes fichiers ici, ou utilise « Importer ». Images, GIF, vidéos (webm, mp4) et sons (mp3, wav, ogg), 50 Mo max.</div>
+    <section class="vgrid" id="vgrid"></section>
+  </div>
   <div class="wrap" id="v-prof" hidden><div class="pgrid" id="prof"></div></div>
 </main>
 </div>
@@ -258,7 +276,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',pad:'<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',cart:'<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',live:'<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12 5 5 9-10"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',tw:'<path d="M5 3 3 7v12h5v3h3l3-3h4l4-4V3z"/><path d="M11 8v5M16 8v5"/>',bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',yt:'<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/>',tt:'<path d="M14 3v11a4 4 0 1 1-4-4"/><path d="M14 3a5 5 0 0 0 5 5"/>',dc:'<path d="M7 6c3-1.3 7-1.3 10 0l2 3c1 3 1.2 6 1 8-1.5 1.2-3 2-4.5 2.5L14 17c-1.3.3-2.7.3-4 0l-1.5 2.5C7 19 5.5 18.2 4 17c-.2-2 0-5 1-8z"/><circle cx="9.5" cy="12.5" r="1"/><circle cx="14.5" cy="12.5" r="1"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',lk:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',chev:'<path d="m9 6 6 6-6 6"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
 const TAGS={contenu:['Contenu','teal','bulb'],visuel:['Visuel','blue','image'],achat:['Achat','amber','cart'],communaute:['Communauté','green','users'],planning:['Planning','violet','cal'],clip:['Clip','pink','film'],setup:['Setup','grey','gear']};
-const VIEWS=[['profil','Profil','user',0,'',1],['accueil','Accueil','home'],['todo','To-do','check'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['jeux','Jeux à tester','pad',3,'Un tableau en colonnes (À tester, En cours, Testé, Pas pour moi) avec note, remarque et tag « angle designer ».'],['idees','Idées de contenu','bulb',4,'Tes idées de clips, de reacts et de sujets BD au même endroit.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
+const VIEWS=[['profil','Profil','user',0,'',1],['accueil','Accueil','home'],['todo','To-do','check'],['visuels','Visuels','image'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['jeux','Jeux à tester','pad',3,'Un tableau en colonnes (À tester, En cours, Testé, Pas pour moi) avec note, remarque et tag « angle designer ».'],['idees','Idées de contenu','bulb',4,'Tes idées de clips, de reacts et de sujets BD au même endroit.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
 const LINKS=[['Stream Manager','https://dashboard.twitch.tv/u/multy_max/stream-manager'],['StreamElements','https://streamelements.com/dashboard'],['YouTube Studio','https://studio.youtube.com'],['TikTok','https://www.tiktok.com/@multy_max'],['Discord','https://discord.com/app']];
 const DEF_LINKS=[{n:'Ma chaîne',u:'https://www.twitch.tv/multy_max'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
 const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
@@ -402,6 +420,28 @@ function renderState(){
   const el=$('#state');
   el.innerHTML=mode==='loading'?`<div class="notice">Chargement de tes données…</div>`:mode==='empty'?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Bienvenue dans ton back office</b><div class="small">Importe ta to-do actuelle (achats, identité visuelle, communauté) pour démarrer.</div></div><button class="btn dark" data-act="import">Importer</button></div>`:mode==='local'?`<div class="notice">Sauvegarde indisponible dans cette vue : tes changements ne seront pas gardés.</div>`:(mode==='live'&&!S.tasks.some(t=>t.group))?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Ta to-do complète est prête</b><div class="small">Planning, Achats, Streamer la PS5, Communauté, Positionnement, Quand le PC arrive, Plus tard. Elle remplace la liste actuelle.</div></div><button class="btn dark" data-act="doReset">Charger ma to-do</button></div>`:'';
 }
+const CATS=[['ecrans','Écrans live'],['alertes','Alertes'],['overlays','Overlays'],['panneaux','Panneaux'],['banniere','Bannière'],['profil','Photo de profil'],['emotes','Emotes'],['stickers','Stickers'],['autres','Autres']];
+const VIS={items:null,cat:'all',up:'ecrans',busy:0};
+const vName=n=>String(n).replace(/^\d{13}-/,'');
+async function loadVis(){const sb=window.__sbc,u=window.__uid;if(!sb)return;const all=[];
+  await Promise.all(CATS.map(async c=>{const{data}=await sb.storage.from('visuels').list(u+'/'+c[0],{limit:500,sortBy:{column:'created_at',order:'desc'}});(data||[]).filter(f=>f.id).forEach(f=>all.push({cat:c[0],name:f.name,path:u+'/'+c[0]+'/'+f.name,at:f.created_at,type:f.metadata?.mimetype||'',size:f.metadata?.size||0}))}));
+  if(all.length){const{data}=await sb.storage.from('visuels').createSignedUrls(all.map(x=>x.path),3600);(data||[]).forEach((d,i)=>{if(d&&typeof d.signedUrl==='string'&&d.signedUrl.startsWith(window.SB_CONF.url))all[i].url=d.signedUrl})}
+  VIS.items=all.sort((a,b)=>(b.at||'').localeCompare(a.at||''));if((location.hash||'')==='#visuels')renderVis()}
+async function upVis(files){const sb=window.__sbc,u=window.__uid;if(!sb)return toast('Disponible sur ton site en ligne');const L=[...files];if(!L.length)return;VIS.busy=L.length;renderVis();let ok=0;
+  for(const f of L){const safe=f.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').slice(-80)||'fichier';
+    const{error}=await sb.storage.from('visuels').upload(u+'/'+VIS.up+'/'+Date.now()+'-'+safe,f,{contentType:f.type||undefined,upsert:false});if(error)toast(f.name+' : '+(/mime|type/i.test(error.message)?'format non accepté':/size|large/i.test(error.message)?'trop lourd (50 Mo max)':error.message));else ok++;VIS.busy--;renderVis()}
+  if(ok)toast(ok+' fichier'+(ok>1?'s':'')+' importé'+(ok>1?'s':''));loadVis()}
+function renderVis(){
+  if(!window.__sb){$('#vtool').innerHTML='';$('#vdrop').hidden=true;$('#vgrid').innerHTML='<div class="empty card" style="grid-column:1/-1">La galerie est disponible sur ton site en ligne : back-office-multy-max.vercel.app</div>';return}
+  if(VIS.items===null&&!VIS.loading){VIS.loading=1;loadVis().finally(()=>VIS.loading=0)}
+  const it=VIS.items||[],cnt=k=>it.filter(x=>x.cat===k).length;
+  $('#vtool').innerHTML=`<button class="chip${VIS.cat==='all'?' on':''}" data-act="vCat" data-k="all">Tout<span>${it.length}</span></button>`+CATS.filter(c=>cnt(c[0])||VIS.cat===c[0]).map(c=>`<button class="chip${VIS.cat===c[0]?' on':''}" data-act="vCat" data-k="${c[0]}">${c[1]}<span>${cnt(c[0])}</span></button>`).join('')+`<div class="vup"><select id="vUpCat" aria-label="Catégorie des fichiers importés">${CATS.map(c=>`<option value="${c[0]}"${VIS.up===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select><label class="btn dark" tabindex="0">${ic('plus')}${VIS.busy?'Import… ('+VIS.busy+')':'Importer'}<input type="file" id="vFile" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/webm,video/mp4,audio/mpeg,audio/wav,audio/ogg" hidden></label></div>`;
+  $('#vdrop').hidden=false;
+  const L=it.filter(x=>VIS.cat==='all'||x.cat===VIS.cat);
+  $('#vgrid').innerHTML=VIS.items===null?'<div class="empty" style="grid-column:1/-1">Chargement de tes visuels…</div>':L.length?L.map(x=>{const u=x.url?esc(x.url):'',t=x.type;
+    const th=!u?'':t.startsWith('video/')?`<video src="${u}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>`:t.startsWith('audio/')?`<audio src="${u}" controls preload="none"></audio>`:`<img src="${u}" alt="" loading="lazy">`;
+    return`<div class="card vc"><div class="th">${th}</div><div class="mt"><div><b title="${esc(vName(x.name))}">${esc(vName(x.name))}</b><small>${esc((CATS.find(c=>c[0]===x.cat)||[])[1]||'')}${x.size?' · '+(x.size/1048576<1?Math.round(x.size/1024)+' Ko':(x.size/1048576).toFixed(1).replace('.',',')+' Mo'):''}</small></div><button class="mini" data-act="vDl" data-p="${esc(x.path)}" aria-label="Télécharger">${ic('down')}</button><button class="mini" data-act="vDel" data-p="${esc(x.path)}" aria-label="Supprimer">${ic('x')}</button></div></div>`}).join(''):`<div class="empty card" style="grid-column:1/-1">Aucun visuel ${VIS.cat==='all'?'pour l\'instant':'dans cette catégorie'}. Choisis une catégorie et clique sur « Importer ».</div>`;
+}
 function renderProf(){
   const sbm=!!window.__sb,mf=window.__mfaState,ph=okImg(S.profile?.photo),lg=okImg(S.profile?.logo),L=myLinks();
   const row=(k,im,t,sub,round)=>`<div class="prow"><span class="im${round?' round':''}">${im}</span><div class="tb"><b>${t}</b><small>${sub}</small></div><div class="acts"><label class="btn" tabindex="0">Changer<input type="file" accept="image/png,image/jpeg,image/webp" data-img="${k}" hidden></label>${(k==='photo'?ph:lg)?`<button class="btn ghost" data-act="imgReset" data-k="${k}">Par défaut</button>`:''}</div></div>`;
@@ -414,9 +454,10 @@ function render(){
   const h=(location.hash||'#accueil').slice(1),v=VIEWS.find(x=>x[0]===h)||VIEWS[0];
   $('#title').textContent=v[1];$('#today').textContent=cap(longD(today()));
   renderSide();
-  const isProf=v[0]==='profil';$('#v-prof').hidden=!isProf;
-  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('.cols').hidden=!isTodo;$('#prioBox').hidden=true;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf;$('.srch').style.visibility=isTodo?'':'hidden';$('#topStart').hidden=v[0]==='accueil';
+  const isProf=v[0]==='profil',isVis=v[0]==='visuels';$('#v-prof').hidden=!isProf;$('#v-vis').hidden=!isVis;
+  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('.cols').hidden=!isTodo;$('#prioBox').hidden=true;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf||isVis;$('.srch').style.visibility=isTodo?'':'hidden';$('#topStart').hidden=v[0]==='accueil';
   if(isProf)return renderProf();
+  if(isVis)return renderVis();
   if(!home){$('#v-other').innerHTML=`<div class="ico">${ic(v[2])}</div><h2>${v[1]}</h2><p>${v[4]}</p><p class="small" style="margin-top:10px">Arrive à l'étape ${v[3]}.</p>`;return}
   renderState();
   if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#pre').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
@@ -428,6 +469,7 @@ const F={
   next:()=>{const n=S.home?.next||{};return`<h3>Prochain live</h3><div class="g2"><label>Date<input name="date" type="date" required value="${esc(n.date||plus(1))}"></label><label>Heure<input name="time" type="time" value="${esc(n.time||'18:00')}"></label></div><label>Jeu prévu<input name="game" maxlength="60" placeholder="Battlefield 6" value="${esc(n.game||'')}"></label><div class="ft">${n.date?'<button class="btn ghost" type="button" data-act="clearNext">Retirer</button>':''}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   pw:()=>`<h3>Choisir un mot de passe</h3><p class="small" style="margin:0">Pour te connecter avec ton email et ce mot de passe au lieu d'un lien par email.</p><input type="email" name="u" autocomplete="username" value="" hidden><label>Nouveau mot de passe<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Confirmer<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`,
   mfaOffC:()=>`<h3>Désactiver la double authentification ?</h3><p class="small" style="margin:0">Ton mot de passe suffira de nouveau pour te connecter. C'est moins sûr, surtout quand tu ajouteras ton budget.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="mfaOffGo">Désactiver</button></div>`,
+  vDelC:()=>`<h3>Supprimer ce visuel ?</h3><p class="small" style="margin:0">${esc(vName((window.__vDel||'').split('/').pop()))} sera supprimé définitivement de ta galerie.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="vDelGo">Supprimer</button></div>`,
   reset:()=>`<h3>Réimporter la to-do complète ?</h3><p class="small" style="margin:0">Tes tâches et ta checklist Identité visuelle actuelles seront remplacées par la to-do du 10/12. Ton prochain live, tes chiffres et le bloc Chaque semaine ne bougent pas.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="doReset">Réimporter</button></div>`,
   task:()=>`<h3>Nouvelle tâche</h3><label>Tâche<input name="title" required maxlength="90" placeholder="Monter le clip TikTok de samedi"></label><label>Détail<input name="note" maxlength="120" placeholder="Optionnel"></label><div class="g2"><label>Section<select name="group">${GROUPS.filter(g=>g[0]!=='autres').map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</select></label><label>Catégorie<select name="tag">${Object.entries(TAGS).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('')}</select></label><label>Échéance<input name="due" type="date" value="${today()}"></label></div><label class="cb"><input name="urgent" type="checkbox"> Urgent</label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Ajouter</button></div>`
 };
@@ -447,6 +489,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='next')open(a);
   else if(a==='preTog'||a==='preDel'){const D=preDoc(),L=(D.items||[]).map(x=>({...x}));const i=L.findIndex(x=>x.id===id);if(i<0)return;if(a==='preDel')L.splice(i,1);else L[i].done=!L[i].done;put({...D,items:L})}
   else if(a==='preReset'){const D=preDoc();put({...D,items:(D.items||[]).map(x=>({...x,done:false}))})}
+  else if(a==='vCat'){VIS.cat=b.dataset.k;renderVis()}
+  else if(a==='vDl'){const p=b.dataset.p;window.__sbc?.storage.from('visuels').createSignedUrl(p,120,{download:vName(p.split('/').pop())}).then(({data})=>{if(data&&data.signedUrl.startsWith(window.SB_CONF.url))location.href=data.signedUrl})}
+  else if(a==='vDel'){window.__vDel=b.dataset.p;open('vDelC')}
+  else if(a==='vDelGo'){dlg.close();window.__sbc.storage.from('visuels').remove([window.__vDel]).then(({error})=>{toast(error?'Échec de la suppression':'Visuel supprimé');VIS.items=(VIS.items||[]).filter(x=>x.path!==window.__vDel);renderVis()})}
   else if(a==='twLogin')twLogin();
   else if(a==='twSync')twSync();
   else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}
@@ -467,6 +513,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='idv'){const v=S.idv.find(x=>x.id===id);if(v)put({...v,done:!v.done})}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.grp')&&!q){d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g)}},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='vUpCat')VIS.up=t.value;if(t.id==='vFile'){upVis(t.files);t.value=''}});
+{const dz=()=>$('#vdrop');['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('#vdrop'))return;e.preventDefault();dz().classList.add('over')}));['dragleave','drop'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('#vdrop'))return;e.preventDefault();dz().classList.remove('over');if(ev==='drop')upVis(e.dataTransfer.files)}))}
 document.addEventListener('change',async e=>{const f=e.target;if(!f.matches||!f.matches('input[data-img]')||!f.files[0])return;const k=f.dataset.img;
   try{const url=await toImg(f.files[0],k==='logo'?160:192,k==='logo'?'image/png':'image/jpeg');put({...prof(),[k]:url});toast('Image mise à jour')}catch(err){toast("Impossible de lire cette image")}});
 document.addEventListener('submit',e=>{if(e.target.id!=='preF')return;e.preventDefault();const t=new FormData(e.target).get('t').trim();if(!t)return;const D=preDoc();put({...D,items:[...(D.items||[]),{id:'p'+uid(),t,done:false}]})});
@@ -501,7 +549,7 @@ async function initSB(){
     $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code:$('#mfaC').value.trim()});
       if(error){$('#loginMsg').textContent='Code incorrect, réessaie.';$('#mfaC').value=''}else location.reload()});
     return}
-  window.__sb=true;window.__logout=async()=>{await sb.auth.signOut();location.hash='';location.reload()};
+  window.__sb=true;window.__sbc=sb;window.__uid=me;window.__logout=async()=>{await sb.auth.signOut();location.hash='';location.reload()};
   window.__refreshMfa=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.all||[];window.__mfaState=fs.some(x=>x.factor_type==='totp'&&x.status==='verified');if((location.hash||'')==='#profil')render()};window.__refreshMfa();
   window.__sec=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.all||[];const on=fs.some(x=>x.factor_type==='totp'&&x.status==='verified');
     form='sec';$('#frm').innerHTML=`<h3>Sécurité</h3><div class="notice" style="background:var(--soft)"><div style="flex:1"><b>Double authentification</b><div class="small">${on?'Activée : un code à 6 chiffres est demandé à la connexion.':'Désactivée. Recommandé avant d’ajouter ton budget.'}</div></div>${on?'<button class="btn" type="button" data-act="mfaOff">Désactiver</button>':'<button class="btn dark" type="button" data-act="mfaOn">Activer</button>'}</div><div class="notice" style="background:var(--soft)"><div style="flex:1"><b>Mot de passe</b><div class="small">Pour te connecter avec ton email.</div></div><button class="btn" type="button" data-act="pwDlg">Changer</button></div><div class="ft"><button class="btn" type="button" data-act="close">Fermer</button></div>`;if(!dlg.open)dlg.showModal()};
