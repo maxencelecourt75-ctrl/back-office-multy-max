@@ -58,7 +58,6 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <nav class="nav" id="nav"></nav>
   <div class="sec">RACCOURCIS</div>
   <nav class="nav" id="links"></nav>
-  <div class="aff"><div class="row"><span>Affiliation</span><span id="affN">0 / 4</span></div><div class="bar"><i id="affBar" style="width:0"></i></div><small id="affTxt">Critères atteints sur 30 jours</small></div>
 </aside>
 
 <style>
@@ -91,7 +90,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .live b{display:block;font-size:14px}.live p{margin:2px 0 0;color:var(--mut);font-size:13px}
 .live .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e5484d;margin-right:6px;vertical-align:1px}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .stat{padding:16px}
 .stat .h{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;font-weight:500}
 .stat .h svg{width:16px;height:16px}
@@ -108,8 +107,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
     <div id="homeTop" style="display:flex;flex-direction:column;gap:16px">
     <section class="card live" id="live"></section>
 
-    <div class="shead"><h2>Progression vers l'affiliation</h2><span class="small">30 derniers jours · saisie manuelle</span>
-      <div class="r"><button class="btn ghost" data-act="stats"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Mettre à jour</button></div></div>
+    <div class="shead"><h2>Ma chaîne</h2><span class="small" id="twAt"></span><div class="r" id="twAct"></div></div>
     <section class="stats" id="stats"></section>
     </div>
 
@@ -240,6 +238,16 @@ const LINKS=[['Gestionnaire de stream','https://dashboard.twitch.tv/u/multy_max/
 const DEF_LINKS=[{n:'Ma chaîne Multy_Max',u:'https://www.twitch.tv/multy_max'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
 const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
 const okImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
+const TW_CLIENT='__TWITCH_CLIENT_ID__',TW_CB=location.origin+'/twitch.html';
+const twTok=()=>{try{const o=JSON.parse(localStorage.getItem('bo_tw')||'null');return o&&o.exp>Date.now()?o.t:null}catch(e){return null}};
+function twLogin(){if(TW_CLIENT.startsWith('__'))return toast('Connexion Twitch pas encore configurée');const st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('bo_tw_state',st)}catch(e){}
+  location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:TW_CLIENT,redirect_uri:TW_CB,response_type:'token',scope:'moderator:read:followers channel:read:subscriptions',state:st})}
+async function twSync(quiet){const tok=twTok();if(!tok)return;const H={headers:{'Authorization':'Bearer '+tok,'Client-Id':TW_CLIENT}};
+  try{const u=await fetch('https://api.twitch.tv/helix/users',H);if(u.status===401){localStorage.removeItem('bo_tw');render();return toast('Reconnecte Twitch')}const me=(await u.json()).data[0];
+    const f=await fetch('https://api.twitch.tv/helix/channels/followers?first=1&broadcaster_id='+me.id,H).then(r=>r.ok?r.json():null);
+    const sb=await fetch('https://api.twitch.tv/helix/subscriptions?first=1&broadcaster_id='+me.id,H).then(r=>r.ok?r.json():null);
+    const tw={login:String(me.login),followers:f&&Number.isFinite(f.total)?f.total:null,subs:sb&&Number.isFinite(sb.total)?sb.total:null,at:Date.now()};
+    put({...home(),twitch:tw});if(!quiet)toast('Chiffres Twitch à jour')}catch(e){if(!quiet)toast('Twitch ne répond pas')}}
 const prof=()=>S.profile||{id:'profile',kind:'profile'};
 const myLinks=()=>Array.isArray(S.profile?.links)?S.profile.links.filter(l=>l&&okUrl(l.u)):DEF_LINKS;
 async function toImg(file,size,type){const url=URL.createObjectURL(file);const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});const c=document.createElement('canvas');c.width=c.height=size;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(url);return c.toDataURL(type,.86)}
@@ -310,9 +318,6 @@ function renderSide(){
   $('#avatar').innerHTML=`<img class="pp" src="${okImg(S.profile?.photo)||'pp.jpg'}" alt="Mon profil">`;
   $('#nav').innerHTML=VIEWS.filter(v=>!v[5]).map(v=>`<a href="#${v[0]}" class="${v[0]===h?'on':''}">${ic(v[2])}${v[1]}${v[0]==='todo'&&S.tasks.filter(t=>!t.done).length?`<span class="n">${S.tasks.filter(t=>!t.done).length}</span>`:v[3]?`<span class="soon">Étape ${v[3]}</span>`:''}</a>`).join('');
   $('#links').innerHTML=myLinks().map((l,i)=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${ic(/twitch\.tv\/[^/]*$/.test(l.u)?'tw':'live')}${esc(l.n)}${ic('ext','i ext')}</a>`).join('');
-  const st=S.home?.stats||{};const n=AFF.filter(a=>(+st[a[0]]||0)>=a[3]).length;
-  $('#affN').textContent=n+' / 4';$('#affBar').style.width=n*25+'%';
-  $('#affTxt').textContent=n===4?'Tous les critères sont atteints !':'25 follows, 4 h, 4 jours, 3 viewers';
 }
 function renderLive(){
   const n=S.home?.next,el=$('#live');
@@ -321,9 +326,11 @@ function renderLive(){
   el.innerHTML=`<span class="ico">${ic('live')}</span><div><b>${d<0?'Dernier live prévu : ':'<span class="dot"></span>Prochain live : '}${esc(cap(longD(n.date)))}${n.time?' à '+esc(hfr(n.time)):''}</b><p>${esc(n.game||'Jeu à choisir')} · ${when}${d<0?' · planifie le suivant':''}</p></div><div class="acts"><button class="btn" data-act="next">Modifier</button><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">C'est parti</a></div>`;
 }
 function renderStats(){
-  const st=S.home?.stats||{};
-  $('#stats').innerHTML=AFF.map(a=>{const v=+st[a[0]]||0,ok=v>=a[3],r=Math.round(Math.max(0,a[3]-v)*10)/10;
-    return`<div class="card stat"><div class="h">${ic(a[2])}${a[1]}</div><div class="v">${String(v).replace('.',',')}${a[4]}<span> / ${a[3]}${a[4]}</span></div><div class="bar"><i class="${ok?'done':''}" style="width:${Math.min(100,v/a[3]*100)}%"></i></div><small class="${ok?'ok':''}" style="display:block;margin-top:8px">${ok?'Critère atteint':'Encore '+String(r).replace('.',',')+a[4]+' pour l\'affiliation'}</small></div>`}).join('');
+  const t=S.home?.twitch||{},has=!!twTok();
+  const card=(ic_,lbl,v,sub)=>`<div class="card stat"><div class="h">${ic(ic_)}${lbl}</div><div class="v">${v==null?'—':Number(v).toLocaleString('fr-FR')}</div><small>${sub}</small></div>`;
+  $('#stats').innerHTML=card('heart','Followers',t.followers,t.followers==null?'Connecte Twitch pour l\'afficher':'Total sur ta chaîne')+card('users','Subs',t.subs,t.subs===null&&t.at?'Non disponible pour ta chaîne':t.subs==null?'Connecte Twitch pour l\'afficher':'Abonnés actifs');
+  $('#twAt').textContent=t.at?'Mis à jour '+new Date(t.at).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  $('#twAct').innerHTML=has?`<button class="btn ghost" data-act="twSync">${ic('undo')}Actualiser</button>`:`<button class="btn dark" data-act="twLogin">${ic('tw')}Connecter Twitch</button>`;
 }
 function taskRow(t){
   const g=TAGS[t.tag]||TAGS.setup,[w,late]=due(t.due);
@@ -378,12 +385,12 @@ function render(){
   if(!home){$('#v-other').innerHTML=`<div class="ico">${ic(v[2])}</div><h2>${v[1]}</h2><p>${v[4]}</p><p class="small" style="margin-top:10px">Arrive à l'étape ${v[3]}.</p>`;return}
   renderState();
   if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
+  if(!window.__twDone&&twTok()&&mode==='live'){window.__twDone=1;twSync(true)}
   renderLive();renderStats();renderTasks();renderPrio();renderWeek();renderIdv();
 }
 
 const F={
   next:()=>{const n=S.home?.next||{};return`<h3>Prochain live</h3><div class="g2"><label>Date<input name="date" type="date" required value="${esc(n.date||plus(1))}"></label><label>Heure<input name="time" type="time" value="${esc(n.time||'18:00')}"></label></div><label>Jeu prévu<input name="game" maxlength="60" placeholder="Battlefield 6" value="${esc(n.game||'')}"></label><div class="ft">${n.date?'<button class="btn ghost" type="button" data-act="clearNext">Retirer</button>':''}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
-  stats:()=>{const s=S.home?.stats||{};return`<h3>Mes chiffres sur 30 jours</h3><p class="small" style="margin:0">À reprendre dans le tableau de bord Twitch, rubrique Succès.</p><div class="g2">${AFF.map(a=>`<label>${a[1]}<input name="${a[0]}" type="number" min="0" step="${a[0]==='followers'||a[0]==='days'?1:0.1}" value="${esc(s[a[0]]||0)}"></label>`).join('')}</div><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   pw:()=>`<h3>Choisir un mot de passe</h3><p class="small" style="margin:0">Pour te connecter avec ton email et ce mot de passe au lieu d'un lien par email.</p><input type="email" name="u" autocomplete="username" value="" hidden><label>Nouveau mot de passe<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Confirmer<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`,
   mfaOffC:()=>`<h3>Désactiver la double authentification ?</h3><p class="small" style="margin:0">Ton mot de passe suffira de nouveau pour te connecter. C'est moins sûr, surtout quand tu ajouteras ton budget.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="mfaOffGo">Désactiver</button></div>`,
   reset:()=>`<h3>Réimporter la to-do complète ?</h3><p class="small" style="margin:0">Tes tâches et ta checklist Identité visuelle actuelles seront remplacées par la to-do du 10/12. Ton prochain live, tes chiffres et le bloc Chaque semaine ne bougent pas.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="doReset">Réimporter</button></div>`,
@@ -397,13 +404,14 @@ $('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEn
   if(form==='mfa'){window.__mfaVerify&&window.__mfaVerify(d.code.trim());return}
   if(form==='pw'){if(d.pw!==d.pw2)return toast('Les deux mots de passe ne correspondent pas');window.__setPw&&window.__setPw(d.pw)}
   if(form==='next')put({...home(),next:{date:d.date,time:d.time,game:d.game.trim()}});
-  if(form==='stats')put({...home(),stats:Object.fromEntries(AFF.map(a=>[a[0],Math.max(0,+d[a[0]]||0)])),statsAt:today()});
   if(form==='task'){openG.add(d.group);put({id:'t_'+uid(),kind:'task',group:d.group,title:d.title.trim(),note:d.note.trim(),tag:d.tag,due:d.due,urgent:!!d.urgent,done:false,created:Date.now()})}
   dlg.close();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(mode==='loading'&&a!=='close')return;
   if(a==='close')dlg.close();
-  else if(a==='next'||a==='stats')open(a);
+  else if(a==='next')open(a);
+  else if(a==='twLogin')twLogin();
+  else if(a==='twSync')twSync();
   else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}
   else if(a==='clearNext'){put({...home(),next:null});dlg.close()}
   else if(a==='import')importSeed();
