@@ -419,7 +419,7 @@ function renderPlan(){
   $('#plan').innerHTML=`<div class="ph2"><h2>${lbl}</h2><span class="small">${pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} – ${pd(e).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="mini" data-act="wPrev" aria-label="Semaine précédente">${ic('chevL')}</button><button class="mini" data-act="wNext" aria-label="Semaine suivante">${ic('chev')}</button>${wOff?`<button class="btn ghost" data-act="wNow">Aujourd'hui</button>`:''}<button class="btn" data-act="annCopy">Copier l'annonce</button></div></div><div class="days">${[0,1,2,3,4,5,6].map(i=>{const dt=addD(m,i),x=sl.find(z=>z.date===dt);
     return`<div class="day${dt===td?' today':''}"><div class="dn"><span>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i]}</span><b>${pd(dt).getDate()}</b></div>${x?(x.time?`<button class="slot ${x.status}" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>${esc(hfr(x.time))}${x.status!=='prevu'?' · '+ST[x.status]:''}</b><small>${esc(x.game||'Jeu à choisir')}</small></button>`:`<button class="slot todo" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>Heure à fixer</b><small>${x.status==='annule'?'Annulé':'Live flexible'}</small></button>`):''}</div>`}).join('')}</div>`;
 }
-const ITYPES=[['clip','Clip TikTok','pink'],['react','React','violet'],['bd','BD','amber'],['ui','Interfaces de jeux','blue'],['autre','Autre','grey']];
+const ITYPES=[['react','React','violet'],['bd','BD','amber'],['ui','Interfaces de jeux','blue'],['autre','Autre','grey']];
 const GCOLS=[['test','À tester'],['cours','En cours'],['teste','Testé'],['non','Pas pour moi']];
 const itype=k=>ITYPES.find(t=>t[0]===k)||ITYPES[4];
 const stars=n=>n?'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i>':'';
@@ -435,9 +435,9 @@ function renderBoard(){
 }
 let iFilt='all';
 function renderIdeas(){
-  const cnt=k=>S.ideas.filter(x=>k==='done'?x.done:!x.done&&(k==='all'||x.type===k)).length;
+  const ty=x=>itype(x.type)[0];const cnt=k=>S.ideas.filter(x=>k==='done'?x.done:!x.done&&(k==='all'||ty(x)===k)).length;
   $('#itool').innerHTML=[['all','Toutes'],...ITYPES.map(t=>[t[0],t[1]]),['done','Faites']].map(t=>`<button class="chip${iFilt===t[0]?' on':''}" data-act="iF" data-k="${t[0]}">${t[1]}<span>${cnt(t[0])}</span></button>`).join('');
-  const L=S.ideas.filter(x=>iFilt==='done'?x.done:!x.done&&(iFilt==='all'||x.type===iFilt)).sort((a,b)=>b.created-a.created);
+  const L=S.ideas.filter(x=>iFilt==='done'?x.done:!x.done&&(iFilt==='all'||ty(x)===iFilt)).sort((a,b)=>b.created-a.created);
   $('#ilist').innerHTML=(L.length?L.map(x=>{const t=itype(x.type);return`<div class="irow${x.done?' on':''}"><button class="ck" data-act="iTog" data-id="${esc(x.id)}" aria-label="${x.done?'Remettre à faire':'Marquer faite'}">${x.done?ic('ok'):''}</button><span class="pill c-${t[2]}">${t[1]}</span><span class="t" data-act="iEdit" data-id="${esc(x.id)}">${esc(x.t)}</span><button class="mini" data-act="iDel" data-id="${esc(x.id)}" aria-label="Supprimer">${ic('x')}</button></div>`}).join(''):`<div class="empty">Aucune idée ici.</div>`)+`<form class="qadd" id="qIdea2"><input name="t" maxlength="140" required placeholder="Noter une idée…" aria-label="Nouvelle idée"><select name="type" aria-label="Type d'idée">${ITYPES.map(t=>`<option value="${t[0]}"${iFilt===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select><button class="btn dark">Ajouter</button></form>`;
 }
 const PRE_DEF=['Brancher la cam et vérifier le cadrage','Tester le micro du casque dans OBS','Vérifier les scènes OBS (J\'arrive, En jeu, Pause, Fin)','Mettre le titre et la catégorie du live sur Twitch','Vérifier les alertes StreamElements','Annoncer le live sur Discord et TikTok','Eau à côté, téléphone en silencieux'];
