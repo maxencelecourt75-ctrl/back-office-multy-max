@@ -106,9 +106,31 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 </style>
     <div id="homeTop" style="display:flex;flex-direction:column;gap:16px">
     <section class="card live" id="live"></section>
-
-    <div class="shead"><h2>Ma chaîne</h2><span class="small" id="twAt"></span><div class="r" id="twAct"></div></div>
-    <section class="stats" id="stats"></section>
+<style>
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.hgrid .stats{grid-template-columns:1fr}
+.pre .ckrow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.pre .ckrow:first-child{border-top:0}
+.pre .ckrow span.t{flex:1;font-weight:500}.pre .ckrow.on span.t{text-decoration:line-through;color:var(--mut)}
+.pre .ckrow.on .ck{background:var(--ok);border-color:var(--ok)}
+.pre .ckrow .x{opacity:0;width:28px;height:28px;border:0;background:none;color:var(--mut);border-radius:8px;display:grid;place-items:center}
+.pre .ckrow:hover .x,.pre .ckrow .x:focus-visible{opacity:1}
+.preadd{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.preadd input{flex:1;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:13px}
+.done-all{padding:10px 14px;border-top:1px solid var(--line);color:var(--ok);font-weight:600;font-size:13px}
+@media(max-width:900px){.hgrid{grid-template-columns:1fr}}
+</style>
+    <div class="hgrid">
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="shead"><h2>Avant le stream</h2><span class="cnt" id="preN">0</span><div class="r"><button class="btn ghost" data-act="preReset">Tout décocher</button></div></div>
+        <section class="card list pre" id="pre"></section>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="shead"><h2>Ma chaîne</h2><div class="r" id="twAct"></div></div>
+        <section class="stats" id="stats"></section>
+        <span class="small" id="twAt"></span>
+      </div>
+    </div>
     </div>
 
 <style>
@@ -300,11 +322,11 @@ function seed(){
 }
 const GROUPS=[['planning','Planning','Lundi ou mardi 17h30–18h30 · jeudi 17h30–18h · samedi 9h–10h'],['achats','Achats',''],['ps5','Streamer la PS5 via OBS','Dès que la carte Neo arrive'],['communaute','Communauté',''],['positionnement','Positionnement','Plus tard : pour l\'instant uniquement du gaming',1],['pc','Quand le PC arrive','',1],['plus','Plus tard','',1],['autres','Autres','']];
 const openG=new Set(GROUPS.filter(g=>!g[3]).map(g=>g[0]));
-let S={home:null,tasks:[],idv:[],week:null,profile:null},mode='loading',col=null,q='';
-const load=docs=>{S={home:null,tasks:[],idv:[],week:null,profile:null};for(const d of docs){if(d.kind==='home')S.home=d;else if(d.kind==='profile')S.profile=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
+let S={home:null,tasks:[],idv:[],week:null,profile:null,pre:null},mode='loading',col=null,q='';
+const load=docs=>{S={home:null,tasks:[],idv:[],week:null,profile:null,pre:null};for(const d of docs){if(d.kind==='home')S.home=d;else if(d.kind==='profile')S.profile=d;else if(d.kind==='prestream')S.pre=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
 const local=()=>{if(mode==='live')return;mode='local';load(seed());render()};
 function put(o){const{id,...rest}=o;const k=o.kind==='task'?'tasks':o.kind==='idv'?'idv':null;
-  if(k){const a=S[k],i=a.findIndex(x=>x.id===id);i<0?a.push(o):a[i]=o}else S[o.kind]=o;render();
+  if(k){const a=S[k],i=a.findIndex(x=>x.id===id);i<0?a.push(o):a[i]=o}else S[o.kind==='prestream'?'pre':o.kind]=o;render();
   if((mode==='live'||mode==='empty')&&col)col.doc(id).set(rest).catch(()=>toast("Échec de l'enregistrement"));}
 function del(id){S.tasks=S.tasks.filter(t=>t.id!==id);render();if(mode==='live'&&col)col.doc(id).delete().catch(()=>toast('Échec de la suppression'))}
 async function reimport(){if(!col||mode!=='live')return;const old=[...S.tasks,...S.idv];const fresh=seed().filter(o=>o.kind!=='home');for(const o of old){try{await col.doc(o.id).delete()}catch(e){}}S.tasks=fresh.filter(o=>o.kind==='task');S.idv=fresh.filter(o=>o.kind==='idv');render();for(const o of fresh){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){return toast("Échec de l'import")}}toast('To-do complète importée')}
@@ -320,10 +342,18 @@ function renderSide(){
   $('#links').innerHTML=myLinks().map((l,i)=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${ic(/twitch\.tv\/[^/]*$/.test(l.u)?'tw':'live')}${esc(l.n)}${ic('ext','i ext')}</a>`).join('');
 }
 function renderLive(){
-  const n=S.home?.next,el=$('#live');
-  if(!n||!n.date){el.innerHTML=`<span class="ico">${ic('live')}</span><div><b>Aucun live prévu</b><p>Planifie ton prochain live pour l'afficher ici.</p></div><div class="acts"><button class="btn dark" data-act="next">Planifier</button></div>`;return}
-  const d=diff(n.date),when=d===0?"Aujourd'hui":d===1?'Demain':d>1?`Dans ${d} jours`:'Passé';
-  el.innerHTML=`<span class="ico">${ic('live')}</span><div><b>${d<0?'Dernier live prévu : ':'<span class="dot"></span>Prochain live : '}${esc(cap(longD(n.date)))}${n.time?' à '+esc(hfr(n.time)):''}</b><p>${esc(n.game||'Jeu à choisir')} · ${when}${d<0?' · planifie le suivant':''}</p></div><div class="acts"><button class="btn" data-act="next">Modifier</button><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">C'est parti</a></div>`;
+  const n=S.home?.next,el=$('#live'),ch=myLinks().find(l=>/twitch\.tv\/[^/]+$/.test(l.u))?.u||'https://www.twitch.tv/multy_max';
+  const d=n&&n.date?diff(n.date):null;
+  const title=n&&n.date&&d>=0?`<span class="dot"></span>Prochain live : ${esc(cap(longD(n.date)))}${n.time?' à '+esc(hfr(n.time)):''}`:'Prêt pour ton prochain live ?';
+  const sub=n&&n.date&&d>=0?`${esc(n.game||'Jeu à choisir')} · ${d===0?"Aujourd'hui":d===1?'Demain':`Dans ${d} jours`} · <button class="btn ghost" style="height:auto;padding:0;font-size:13px" data-act="next">Modifier</button>`:`Coche ta checklist, puis lance le live. <button class="btn ghost" style="height:auto;padding:0;font-size:13px" data-act="next">Planifier un live</button>`;
+  el.innerHTML=`<span class="ico">${ic('live')}</span><div><b>${title}</b><p>${sub}</p></div><div class="acts"><a class="btn" href="${esc(ch)}" target="_blank" rel="noopener">${ic('tw')}Ma chaîne</a><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">${ic('live')}Démarrer un stream</a></div>`;
+}
+const PRE_DEF=['Brancher la cam et vérifier le cadrage','Tester le micro du casque dans OBS','Vérifier les scènes OBS (J\'arrive, En jeu, Pause, Fin)','Mettre le titre et la catégorie du live sur Twitch','Vérifier les alertes StreamElements','Annoncer le live sur Discord et TikTok','Eau à côté, téléphone en silencieux'];
+const preDoc=()=>S.pre||{id:'prestream',kind:'prestream',items:PRE_DEF.map((t,i)=>({id:'p'+i,t,done:false}))};
+function renderPre(){
+  const L=preDoc().items||[],n=L.filter(x=>x.done).length;
+  $('#preN').textContent=n+' / '+L.length;
+  $('#pre').innerHTML=L.map(x=>`<div class="ckrow${x.done?' on':''}"><button class="ck" data-act="preTog" data-id="${esc(x.id)}" aria-label="${x.done?'Décocher':'Cocher'}">${x.done?ic('ok'):''}</button><span class="t">${esc(x.t)}</span><button class="x" data-act="preDel" data-id="${esc(x.id)}" aria-label="Supprimer">${ic('x')}</button></div>`).join('')+(L.length&&n===L.length?`<div class="done-all">Tout est prêt, bon live !</div>`:'')+`<form class="preadd" id="preF"><input name="t" maxlength="90" required placeholder="Ajouter une étape…" aria-label="Nouvelle étape"><button class="btn">Ajouter</button></form>`;
 }
 function renderStats(){
   const t=S.home?.twitch||{},has=!!twTok();
@@ -380,13 +410,13 @@ function render(){
   $('#title').textContent=v[1];$('#today').textContent=cap(longD(today()));
   renderSide();
   const isProf=v[0]==='profil';$('#v-prof').hidden=!isProf;
-  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('#prioBox').hidden=!home||isTodo;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf;$('.srch').style.visibility=isTodo?'':'hidden';
+  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('.cols').hidden=!isTodo;$('#prioBox').hidden=true;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf;$('.srch').style.visibility=isTodo?'':'hidden';
   if(isProf)return renderProf();
   if(!home){$('#v-other').innerHTML=`<div class="ico">${ic(v[2])}</div><h2>${v[1]}</h2><p>${v[4]}</p><p class="small" style="margin-top:10px">Arrive à l'étape ${v[3]}.</p>`;return}
   renderState();
-  if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
+  if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#pre').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
   if(!window.__twDone&&twTok()&&mode==='live'){window.__twDone=1;twSync(true)}
-  renderLive();renderStats();renderTasks();renderPrio();renderWeek();renderIdv();
+  renderLive();renderStats();renderPre();renderTasks();renderPrio();renderWeek();renderIdv();
 }
 
 const F={
@@ -410,6 +440,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(mode==='loading'&&a!=='close')return;
   if(a==='close')dlg.close();
   else if(a==='next')open(a);
+  else if(a==='preTog'||a==='preDel'){const D=preDoc(),L=(D.items||[]).map(x=>({...x}));const i=L.findIndex(x=>x.id===id);if(i<0)return;if(a==='preDel')L.splice(i,1);else L[i].done=!L[i].done;put({...D,items:L})}
+  else if(a==='preReset'){const D=preDoc();put({...D,items:(D.items||[]).map(x=>({...x,done:false}))})}
   else if(a==='twLogin')twLogin();
   else if(a==='twSync')twSync();
   else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}
@@ -432,6 +464,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.grp')&&!q){d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g)}},true);
 document.addEventListener('change',async e=>{const f=e.target;if(!f.matches||!f.matches('input[data-img]')||!f.files[0])return;const k=f.dataset.img;
   try{const url=await toImg(f.files[0],k==='logo'?160:192,k==='logo'?'image/png':'image/jpeg');put({...prof(),[k]:url});toast('Image mise à jour')}catch(err){toast("Impossible de lire cette image")}});
+document.addEventListener('submit',e=>{if(e.target.id!=='preF')return;e.preventDefault();const t=new FormData(e.target).get('t').trim();if(!t)return;const D=preDoc();put({...D,items:[...(D.items||[]),{id:'p'+uid(),t,done:false}]})});
 document.addEventListener('submit',e=>{if(e.target.id!=='lkF')return;e.preventDefault();const d=Object.fromEntries(new FormData(e.target));let u=d.u.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:\/\//i,'https://');
   if(!okUrl(u))return toast('Adresse invalide');put({...prof(),links:[...myLinks(),{n:d.n.trim(),u}]});toast('Lien ajouté')});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTasks()});
