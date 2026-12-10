@@ -313,8 +313,30 @@ const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
 const okImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const TW_CLIENT='1acmc7byrcj2w14mw1josh2g48q4i1',TW_CB=location.origin+'/twitch.html';
 const twTok=()=>{try{const o=JSON.parse(localStorage.getItem('bo_tw')||'null');return o&&o.exp>Date.now()?o.t:null}catch(e){return null}};
+const twCanSched=()=>{try{return /channel:manage:schedule/.test(JSON.parse(localStorage.getItem('bo_tw')||'{}').sc||'')}catch(e){return false}};
 function twLogin(){if(TW_CLIENT.startsWith('__'))return toast('Connexion Twitch pas encore configurée');const st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('bo_tw_state',st)}catch(e){}
-  location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:TW_CLIENT,redirect_uri:TW_CB,response_type:'token',scope:'moderator:read:followers channel:read:subscriptions',state:st})}
+  location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:TW_CLIENT,redirect_uri:TW_CB,response_type:'token',scope:'moderator:read:followers channel:read:subscriptions channel:manage:schedule',state:st})}
+async function twSched(quiet){
+  const tok=twTok();if(!tok){if(!quiet)toast('Connecte Twitch d\'abord');return}
+  if(!twCanSched()){if(!quiet){toast('Autorise l\'agenda sur Twitch');setTimeout(twLogin,900)}return}
+  const H={'Authorization':'Bearer '+tok,'Client-Id':TW_CLIENT,'Content-Type':'application/json'},api='https://api.twitch.tv/helix';
+  try{
+    const me=(await (await fetch(api+'/users',{headers:H})).json()).data[0],bid=me.id;
+    const sr=await fetch(api+'/schedule?first=25&broadcaster_id='+bid,{headers:H});const segs=sr.ok?((await sr.json()).data?.segments||[]):[];
+    const isThu18=x=>{const d=new Date(x.start_time);const f=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'long',hour:'2-digit',minute:'2-digit'}).format(d);return /jeudi/.test(f)&&/18:00/.test(f)};
+    const occ=segs.filter(x=>isThu18(x)).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+    const nx=weekSlots(mondayOff(0)).concat(weekSlots(mondayOff(1))).find(x=>x.key==='jeu'&&x.date>=today());
+    const title=('Live Multy_Max'+(nx&&nx.game?' · '+nx.game:'')).slice(0,140);
+    let seg=occ[0];
+    if(!seg){const st=new Date(nx.date+'T18:00:00').toISOString();
+      const c=await fetch(api+'/schedule/segment?broadcaster_id='+bid,{method:'POST',headers:H,body:JSON.stringify({start_time:st,timezone:'Europe/Paris',duration:'90',is_recurring:true,title})});
+      if(!c.ok)throw new Error((await c.json().catch(()=>({}))).message||('HTTP '+c.status));
+      const cs=(await c.json()).data?.segments||[];seg=cs.filter(isThu18).sort((a,b)=>a.start_time.localeCompare(b.start_time))[0]||cs[0]}
+    else if(seg.title!==title){const u=await fetch(api+'/schedule/segment?broadcaster_id='+bid+'&id='+encodeURIComponent(seg.id),{method:'PATCH',headers:H,body:JSON.stringify({title})});if(!u.ok)throw new Error('HTTP '+u.status)}
+    const want=!!(nx&&nx.status==='annule'),is=!!(seg&&seg.canceled_until);
+    if(seg&&want!==is){await fetch(api+'/schedule/segment?broadcaster_id='+bid+'&id='+encodeURIComponent(seg.id),{method:'PATCH',headers:H,body:JSON.stringify({is_canceled:want})})}
+    put({...home(),twSchedAt:Date.now()});if(!quiet)toast('Agenda Twitch à jour')
+  }catch(e){if(!quiet)toast('Agenda Twitch : '+String(e.message||e).slice(0,80))}}
 async function twSync(quiet){const tok=twTok();if(!tok)return;const H={headers:{'Authorization':'Bearer '+tok,'Client-Id':TW_CLIENT}};
   try{const u=await fetch('https://api.twitch.tv/helix/users',H);if(u.status===401){localStorage.removeItem('bo_tw');render();return toast('Reconnecte Twitch')}const me=(await u.json()).data[0];
     const f=await fetch('https://api.twitch.tv/helix/channels/followers?first=1&broadcaster_id='+me.id,H).then(r=>r.ok?r.json():null);
@@ -416,7 +438,7 @@ function annonce(m){const L=weekSlots(m).filter(x=>x.status!=='annule'&&x.time);
 function renderPlan(){
   const m=mondayOff(wOff),e=addD(m,6),sl=weekSlots(m),td=today();
   const lbl=wOff===0?'Cette semaine':wOff===1?'Semaine prochaine':'Semaine du '+pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-  $('#plan').innerHTML=`<div class="ph2"><h2>${lbl}</h2><span class="small">${pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} – ${pd(e).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="mini" data-act="wPrev" aria-label="Semaine précédente">${ic('chevL')}</button><button class="mini" data-act="wNext" aria-label="Semaine suivante">${ic('chev')}</button>${wOff?`<button class="btn ghost" data-act="wNow">Aujourd'hui</button>`:''}<button class="btn" data-act="annCopy">Copier l'annonce</button></div></div><div class="days">${[0,1,2,3,4,5,6].map(i=>{const dt=addD(m,i),x=sl.find(z=>z.date===dt);
+  $('#plan').innerHTML=`<div class="ph2"><h2>${lbl}</h2><span class="small">${pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} – ${pd(e).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="mini" data-act="wPrev" aria-label="Semaine précédente">${ic('chevL')}</button><button class="mini" data-act="wNext" aria-label="Semaine suivante">${ic('chev')}</button>${wOff?`<button class="btn ghost" data-act="wNow">Aujourd'hui</button>`:''}<button class="btn" data-act="annCopy">Copier l'annonce</button><button class="btn" data-act="twSched" title="Envoie le créneau du jeudi dans l'agenda de ta chaîne. Le samedi flexible sera possible une fois affilié.">${ic('tw')}${S.home?.twSchedAt?'Agenda Twitch à jour':'Envoyer sur Twitch'}</button></div></div><div class="days">${[0,1,2,3,4,5,6].map(i=>{const dt=addD(m,i),x=sl.find(z=>z.date===dt);
     return`<div class="day${dt===td?' today':''}"><div class="dn"><span>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i]}</span><b>${pd(dt).getDate()}</b></div>${x?(x.time?`<button class="slot ${x.status}" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>${esc(hfr(x.time))}${x.status!=='prevu'?' · '+ST[x.status]:''}</b><small>${esc(x.game||'Jeu à choisir')}</small></button>`:`<button class="slot todo" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>Heure à fixer</b><small>${x.status==='annule'?'Annulé':'Live flexible'}</small></button>`):''}</div>`}).join('')}</div>`;
 }
 const ITYPES=[['react','React','violet'],['bd','BD','amber'],['ui','Interfaces de jeux','blue'],['autre','Autre','grey']];
@@ -552,7 +574,7 @@ const dlg=$('#dlg');
 function open(k){form=k;$('#frm').innerHTML=F[k]();dlg.showModal();$('#frm').querySelector('input')?.focus()}
 const home=()=>S.home||{id:'home',kind:'home',next:null,stats:{followers:0,hours:0,days:0,viewers:0}};
 $('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-  if(form==='slot'){const x=window.__slot;const{virtual,...b}=x;put({...b,id:'s_'+x.date+'_'+x.key,kind:'slot',time:d.time,game:d.game.trim(),status:d.status});dlg.close();return}
+  if(form==='slot'){const x=window.__slot;const{virtual,...b}=x;put({...b,id:'s_'+x.date+'_'+x.key,kind:'slot',time:d.time,game:d.game.trim(),status:d.status});dlg.close();if(x.key==='jeu'&&twTok()&&twCanSched())twSched(true);return}
   if(form==='game'){const x=window.__game||{};put({...x,id:x.id||'g_'+uid(),kind:'game',name:d.name.trim(),col:d.col,note:+d.note||0,rem:d.rem.trim(),designer:!!d.designer,created:x.created||Date.now()});dlg.close();return}
   if(form==='idea'){const x=window.__idea;put({...x,t:d.t.trim(),type:d.type});dlg.close();return}
   if(form==='mfa'){window.__mfaVerify&&window.__mfaVerify(d.code.trim());return}
@@ -582,6 +604,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='iTog'){const x=S.ideas.find(i=>i.id===id);if(x)put({...x,done:!x.done})}
   else if(a==='iEdit'){window.__idea=S.ideas.find(i=>i.id===id);if(window.__idea)open('idea')}
   else if(a==='iDel'){del(id);toast('Idée supprimée')}
+  else if(a==='twSched')twSched();
   else if(a==='twLogin')twLogin();
   else if(a==='twSync')twSync();
   else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}

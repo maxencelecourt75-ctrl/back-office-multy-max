@@ -7,7 +7,7 @@
 const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
 let st=null;try{st=sessionStorage.getItem('bo_tw_state');sessionStorage.removeItem('bo_tw_state')}catch(e){}
 const t=h.get('access_token');
-if(t&&st&&h.get('state')===st){try{localStorage.setItem('bo_tw',JSON.stringify({t,exp:Date.now()+(+h.get('expires_in')||3600*24*30)*1000}))}catch(e){}
+if(t&&st&&h.get('state')===st){try{localStorage.setItem('bo_tw',JSON.stringify({t,sc:h.get('scope')||'',exp:Date.now()+(+h.get('expires_in')||3600*24*30)*1000}))}catch(e){}
   history.replaceState(null,'',location.pathname);location.replace('/#accueil')}
 else{document.getElementById('m').textContent=q.get('error_description')||'Connexion Twitch annulée ou invalide.';setTimeout(()=>location.replace('/#accueil'),2500)}
 }
