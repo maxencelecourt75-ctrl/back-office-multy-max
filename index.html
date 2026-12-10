@@ -41,7 +41,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .logo,.av{overflow:hidden}.pp{width:100%;height:100%;object-fit:cover;display:block}
 .chan b{display:block;font-size:13px}.chan small{color:var(--mut);font-size:12px}
 .av{width:30px;height:30px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
-.nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500}
+.nav a{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px;line-height:1.25;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500}
 .nav a:hover{background:var(--soft)}.nav a.on{background:var(--soft);font-weight:600}
 .nav a .n{margin-left:auto;font-size:11px;font-weight:600;background:var(--btn);color:var(--btnInk);border-radius:20px;padding:1px 7px}
 .nav a .soon{margin-left:auto;font-size:11px;color:var(--mut)}
@@ -54,14 +54,11 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 </style>
 <div class="app">
 <aside class="side">
-  <div class="brand"><span class="logo"><img class="pp" src="pp.jpg" alt="Multy_Max"></span>Back Office</div>
-  <a class="chan" href="https://www.twitch.tv/multy_max"><span class="av"><img class="pp" src="pp.jpg" alt="Multy_Max"></span><span><b>Multy_Max</b><small>Chaîne Twitch</small></span></a>
+  <div class="brand"><span class="logo" id="logoBox">MM</span>Back Office</div>
   <nav class="nav" id="nav"></nav>
   <div class="sec">RACCOURCIS</div>
   <nav class="nav" id="links"></nav>
   <div class="aff"><div class="row"><span>Affiliation</span><span id="affN">0 / 4</span></div><div class="bar"><i id="affBar" style="width:0"></i></div><small id="affTxt">Critères atteints sur 30 jours</small></div>
-  <div class="me"><span class="av"><img class="pp" src="pp.jpg" alt="Multy_Max"></span><span style="flex:1"><b>Max</b><small>twitch.tv/multy_max</small></span></div>
-  <div style="display:flex;gap:6px;padding:8px 0 0"><button class="btn" id="setpw" hidden title="Mot de passe et double authentification" style="flex:1;justify-content:center">Sécurité</button><button class="btn" id="logout" hidden title="Se déconnecter" style="flex:1;justify-content:center">Quitter</button></div>
 </aside>
 
 <style>
@@ -82,7 +79,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <input id="q" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche">
     </label>
     <a class="ib" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" title="Gestionnaire de stream Twitch"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/></svg></a>
-    <span class="av" style="border-radius:50%"><img class="pp" src="pp.jpg" alt="Multy_Max"></span>
+    <a class="av" id="avatar" href="#profil" title="Mon profil" style="border-radius:50%"><img class="pp" src="pp.jpg" alt="Mon profil"></a>
   </header>
 
   <div class="wrap" id="v-home">
@@ -188,6 +185,20 @@ details.fin summary::-webkit-details-marker{display:none}
 .ph h2{margin:0 0 6px;font-size:18px}.ph p{margin:0 auto;max-width:44ch;color:var(--mut)}
 </style>
   <section class="card ph" id="v-other" hidden></section>
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.pc{padding:18px}.pc h2{margin:0 0 2px;font-size:15px}.pc>p{margin:0 0 10px;color:var(--mut);font-size:13px}
+.prow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.prow .im{width:48px;height:48px;border-radius:12px;overflow:hidden;background:var(--btn);color:var(--btnInk);display:grid;place-items:center;font-weight:700;flex:none}
+.prow .im.round{border-radius:50%}.prow .tb{flex:1}.prow .tb b{display:block;font-size:13px}.prow .tb small{display:block;color:var(--mut);font-size:12px;overflow-wrap:anywhere}
+.prow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mini{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--mut);padding:0}.mini:hover{background:var(--soft)}.mini svg{width:14px;height:14px}
+.lkf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.lkf input{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:13px}
+.state-on{color:var(--ok);font-weight:600}
+@media(max-width:900px){.pgrid{grid-template-columns:1fr}}
+</style>
+  <div class="wrap" id="v-prof" hidden><div class="pgrid" id="prof"></div></div>
 </main>
 </div>
 
@@ -221,11 +232,17 @@ dialog .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',pad:'<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',cart:'<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',live:'<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12 5 5 9-10"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',chev:'<path d="m9 6 6 6-6 6"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
+const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',pad:'<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-1 4.3a2.5 2.5 0 0 1-4.3 1.1L14.5 16h-5l-2.1 2.3a2.5 2.5 0 0 1-4.3-1.1l-1-4.3A4 4 0 0 1 6 8z"/><path d="M8 11v3M6.5 12.5h3"/>',bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',cart:'<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',live:'<circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="m5 12 5 5 9-10"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',tw:'<path d="M5 3 3 7v12h5v3h3l3-3h4l4-4V3z"/><path d="M11 8v5M16 8v5"/>',chev:'<path d="m9 6 6 6-6 6"/>',undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
 const TAGS={contenu:['Contenu','teal','bulb'],visuel:['Visuel','blue','image'],achat:['Achat','amber','cart'],communaute:['Communauté','green','users'],planning:['Planning','violet','cal'],clip:['Clip','pink','film'],setup:['Setup','grey','gear']};
-const VIEWS=[['accueil','Accueil','home'],['todo','To-do','check'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['jeux','Jeux à tester','pad',3,'Un tableau en colonnes (À tester, En cours, Testé, Pas pour moi) avec note, remarque et tag « angle designer ».'],['idees','Idées de contenu','bulb',4,'Tes idées de clips, de reacts et de sujets BD au même endroit.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
+const VIEWS=[['profil','Profil','user',0,'',1],['accueil','Accueil','home'],['todo','To-do','check'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['jeux','Jeux à tester','pad',3,'Un tableau en colonnes (À tester, En cours, Testé, Pas pour moi) avec note, remarque et tag « angle designer ».'],['idees','Idées de contenu','bulb',4,'Tes idées de clips, de reacts et de sujets BD au même endroit.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
 const LINKS=[['Gestionnaire de stream','https://dashboard.twitch.tv/u/multy_max/stream-manager'],['StreamElements','https://streamelements.com/dashboard'],['YouTube Studio','https://studio.youtube.com'],['TikTok','https://www.tiktok.com/@multy_max'],['Discord','https://discord.com/app']];
+const DEF_LINKS=[{n:'Ma chaîne Multy_Max',u:'https://www.twitch.tv/multy_max'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
+const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
+const okImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
+const prof=()=>S.profile||{id:'profile',kind:'profile'};
+const myLinks=()=>Array.isArray(S.profile?.links)?S.profile.links.filter(l=>l&&okUrl(l.u)):DEF_LINKS;
+async function toImg(file,size,type){const url=URL.createObjectURL(file);const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});const c=document.createElement('canvas');c.width=c.height=size;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(url);return c.toDataURL(type,.86)}
 const AFF=[['followers','Followers','heart',25,''],['hours','Heures de live','clock',4,' h'],['days','Jours de stream','cal',4,''],['viewers','Moyenne de viewers','eye',3,'']];
 const RECUR=[['annonce','Annoncer les lives de la semaine','Le dimanche, sur Discord et TikTok',1,'communaute'],['clips','Faire des clips TikTok','Clips gaming de la semaine',2,'clip'],['raids','Passer sur les lives des autres','Et raider en fin de live',3,'communaute'],['vod','Poster les VOD sur YouTube','Après chaque live',1,'clip']];
 const pad=n=>String(n).padStart(2,'0');
@@ -275,12 +292,12 @@ function seed(){
 }
 const GROUPS=[['planning','Planning','Lundi ou mardi 17h30–18h30 · jeudi 17h30–18h · samedi 9h–10h'],['achats','Achats',''],['ps5','Streamer la PS5 via OBS','Dès que la carte Neo arrive'],['communaute','Communauté',''],['positionnement','Positionnement','Plus tard : pour l\'instant uniquement du gaming',1],['pc','Quand le PC arrive','',1],['plus','Plus tard','',1],['autres','Autres','']];
 const openG=new Set(GROUPS.filter(g=>!g[3]).map(g=>g[0]));
-let S={home:null,tasks:[],idv:[],week:null},mode='loading',col=null,q='';
-const load=docs=>{S={home:null,tasks:[],idv:[],week:null};for(const d of docs){if(d.kind==='home')S.home=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
+let S={home:null,tasks:[],idv:[],week:null,profile:null},mode='loading',col=null,q='';
+const load=docs=>{S={home:null,tasks:[],idv:[],week:null,profile:null};for(const d of docs){if(d.kind==='home')S.home=d;else if(d.kind==='profile')S.profile=d;else if(d.kind==='week')S.week=d;else if(d.kind==='task')S.tasks.push(d);else if(d.kind==='idv')S.idv.push(d)}S.idv.sort((a,b)=>a.order-b.order)};
 const local=()=>{if(mode==='live')return;mode='local';load(seed());render()};
 function put(o){const{id,...rest}=o;const k=o.kind==='task'?'tasks':o.kind==='idv'?'idv':null;
   if(k){const a=S[k],i=a.findIndex(x=>x.id===id);i<0?a.push(o):a[i]=o}else S[o.kind]=o;render();
-  if(mode==='live'&&col)col.doc(id).set(rest).catch(()=>toast("Échec de l'enregistrement"));}
+  if((mode==='live'||mode==='empty')&&col)col.doc(id).set(rest).catch(()=>toast("Échec de l'enregistrement"));}
 function del(id){S.tasks=S.tasks.filter(t=>t.id!==id);render();if(mode==='live'&&col)col.doc(id).delete().catch(()=>toast('Échec de la suppression'))}
 async function reimport(){if(!col||mode!=='live')return;const old=[...S.tasks,...S.idv];const fresh=seed().filter(o=>o.kind!=='home');for(const o of old){try{await col.doc(o.id).delete()}catch(e){}}S.tasks=fresh.filter(o=>o.kind==='task');S.idv=fresh.filter(o=>o.kind==='idv');render();for(const o of fresh){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){return toast("Échec de l'import")}}toast('To-do complète importée')}
 async function importSeed(){if(!col)return;mode='live';const all=seed();load(all);render();for(const o of all){const{id,...r}=o;try{await col.doc(id).set(r)}catch(e){toast("Échec de l'import");return}}toast('Données importées')}
@@ -289,8 +306,10 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 
 function renderSide(){
   const h=(location.hash||'#accueil').slice(1);
-  $('#nav').innerHTML=VIEWS.map(v=>`<a href="#${v[0]}" class="${v[0]===h?'on':''}">${ic(v[2])}${v[1]}${v[0]==='todo'&&S.tasks.filter(t=>!t.done).length?`<span class="n">${S.tasks.filter(t=>!t.done).length}</span>`:v[3]?`<span class="soon">Étape ${v[3]}</span>`:''}</a>`).join('');
-  $('#links').innerHTML=LINKS.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${ic('live')}${l[0]}${ic('ext','i ext')}</a>`).join('');
+  const lg=okImg(S.profile?.logo);$('#logoBox').innerHTML=lg?`<img class="pp" src="${lg}" alt="">`:'MM';
+  $('#avatar').innerHTML=`<img class="pp" src="${okImg(S.profile?.photo)||'pp.jpg'}" alt="Mon profil">`;
+  $('#nav').innerHTML=VIEWS.filter(v=>!v[5]).map(v=>`<a href="#${v[0]}" class="${v[0]===h?'on':''}">${ic(v[2])}${v[1]}${v[0]==='todo'&&S.tasks.filter(t=>!t.done).length?`<span class="n">${S.tasks.filter(t=>!t.done).length}</span>`:v[3]?`<span class="soon">Étape ${v[3]}</span>`:''}</a>`).join('');
+  $('#links').innerHTML=myLinks().map((l,i)=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${ic(/twitch\.tv\/[^/]*$/.test(l.u)?'tw':'live')}${esc(l.n)}${ic('ext','i ext')}</a>`).join('');
   const st=S.home?.stats||{};const n=AFF.filter(a=>(+st[a[0]]||0)>=a[3]).length;
   $('#affN').textContent=n+' / 4';$('#affBar').style.width=n*25+'%';
   $('#affTxt').textContent=n===4?'Tous les critères sont atteints !':'25 follows, 4 h, 4 jours, 3 viewers';
@@ -341,11 +360,21 @@ function renderState(){
   const el=$('#state');
   el.innerHTML=mode==='loading'?`<div class="notice">Chargement de tes données…</div>`:mode==='empty'?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Bienvenue dans ton back office</b><div class="small">Importe ta to-do actuelle (achats, identité visuelle, communauté) pour démarrer.</div></div><button class="btn dark" data-act="import">Importer</button></div>`:mode==='local'?`<div class="notice">Sauvegarde indisponible dans cette vue : tes changements ne seront pas gardés.</div>`:(mode==='live'&&!S.tasks.some(t=>t.group))?`<div class="notice card" style="background:var(--card)"><span class="tic">${ic('check')}</span><div style="flex:1"><b>Ta to-do complète est prête</b><div class="small">Planning, Achats, Streamer la PS5, Communauté, Positionnement, Quand le PC arrive, Plus tard. Elle remplace la liste actuelle.</div></div><button class="btn dark" data-act="doReset">Charger ma to-do</button></div>`:'';
 }
+function renderProf(){
+  const sbm=!!window.__sb,mf=window.__mfaState,ph=okImg(S.profile?.photo),lg=okImg(S.profile?.logo),L=myLinks();
+  const row=(k,im,t,sub,round)=>`<div class="prow"><span class="im${round?' round':''}">${im}</span><div class="tb"><b>${t}</b><small>${sub}</small></div><div class="acts"><label class="btn" tabindex="0">Changer<input type="file" accept="image/png,image/jpeg,image/webp" data-img="${k}" hidden></label>${(k==='photo'?ph:lg)?`<button class="btn ghost" data-act="imgReset" data-k="${k}">Par défaut</button>`:''}</div></div>`;
+  $('#prof').innerHTML=`<section class="card pc"><h2>Identité</h2><p>Les images de ton back office.</p>${row('photo',`<img class="pp" src="${ph||'pp.jpg'}" alt="">`,'Photo de profil','En haut à droite, ouvre cette page',1)}${row('logo',lg?`<img class="pp" src="${lg}" alt="">`:'MM','Logo du back office','En haut de la barre de gauche')}</section>
+<section class="card pc"><h2>Sécurité</h2><p>Ta connexion au back office.</p>${sbm?`<div class="prow"><span class="im" style="background:var(--soft);color:var(--ink)">${ic('check')}</span><div class="tb"><b>Mot de passe</b><small>Pour te connecter avec ton email</small></div><div class="acts"><button class="btn" data-act="pwDlg">Changer</button></div></div><div class="prow"><span class="im" style="background:var(--soft);color:var(--ink)">${ic('eye')}</span><div class="tb"><b>Double authentification</b><small>${mf===undefined?'Vérification…':mf?'<span class="state-on">Activée</span> · code à 6 chiffres à la connexion':'Désactivée'}</small></div><div class="acts">${mf===undefined?'':mf?'<button class="btn" data-act="mfaOff">Désactiver</button>':'<button class="btn dark" data-act="mfaOn">Activer</button>'}</div></div>`:`<div class="prow"><div class="tb"><small>Disponible sur ton site en ligne : back-office-multy-max.vercel.app</small></div></div>`}</section>
+<section class="card pc"><h2>Raccourcis</h2><p>Les liens de la barre de gauche.</p>${L.map((l,i)=>`<div class="prow"><span class="im" style="width:34px;height:34px;border-radius:9px;background:var(--soft);color:var(--ink)">${ic(/twitch\.tv\/[^/]*$/.test(l.u)?'tw':'live')}</span><div class="tb"><b>${esc(l.n)}</b><small>${esc(l.u)}</small></div><div class="acts"><button class="mini" data-act="lkUp" data-i="${i}" aria-label="Monter"${i?'':' disabled'}>${ic('up')}</button><button class="mini" data-act="lkDn" data-i="${i}" aria-label="Descendre"${i<L.length-1?'':' disabled'}>${ic('down')}</button><button class="mini" data-act="lkDel" data-i="${i}" aria-label="Supprimer">${ic('x')}</button></div></div>`).join('')}<form class="lkf" id="lkF"><input name="n" required maxlength="40" placeholder="Nom" aria-label="Nom du lien"><input name="u" required maxlength="300" placeholder="https://…" aria-label="Adresse du lien"><button class="btn dark">Ajouter</button></form></section>
+${sbm?`<section class="card pc"><h2>Déconnexion</h2><p>Tu devras remettre ton email, ton mot de passe et ton code pour revenir.</p><div class="prow"><div class="tb"><small>Connecté sur cet appareil</small></div><div class="acts"><button class="btn" data-act="logout">Se déconnecter</button></div></div></section>`:''}`;
+}
 function render(){
   const h=(location.hash||'#accueil').slice(1),v=VIEWS.find(x=>x[0]===h)||VIEWS[0];
   $('#title').textContent=v[1];$('#today').textContent=cap(longD(today()));
   renderSide();
-  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('#prioBox').hidden=!home||isTodo;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home;$('.srch').style.visibility=isTodo?'':'hidden';
+  const isProf=v[0]==='profil';$('#v-prof').hidden=!isProf;
+  const home=v[0]==='accueil'||v[0]==='todo',isTodo=v[0]==='todo';$('#homeTop').hidden=isTodo;$('#prioBox').hidden=!home||isTodo;$('#todoBox').hidden=!isTodo;$('#v-home').hidden=!home;$('#v-other').hidden=home||isProf;$('.srch').style.visibility=isTodo?'':'hidden';
+  if(isProf)return renderProf();
   if(!home){$('#v-other').innerHTML=`<div class="ico">${ic(v[2])}</div><h2>${v[1]}</h2><p>${v[4]}</p><p class="small" style="margin-top:10px">Arrive à l'étape ${v[3]}.</p>`;return}
   renderState();
   if(mode==='loading'||mode==='empty'){$('#live').innerHTML='';$('#stats').innerHTML='';$('#week').innerHTML='';$('#tasks').innerHTML='<div class="empty">…</div>';$('#prio').innerHTML='<div class="empty">…</div>';$('#idv').innerHTML='';return}
@@ -356,6 +385,7 @@ const F={
   next:()=>{const n=S.home?.next||{};return`<h3>Prochain live</h3><div class="g2"><label>Date<input name="date" type="date" required value="${esc(n.date||plus(1))}"></label><label>Heure<input name="time" type="time" value="${esc(n.time||'18:00')}"></label></div><label>Jeu prévu<input name="game" maxlength="60" placeholder="Battlefield 6" value="${esc(n.game||'')}"></label><div class="ft">${n.date?'<button class="btn ghost" type="button" data-act="clearNext">Retirer</button>':''}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   stats:()=>{const s=S.home?.stats||{};return`<h3>Mes chiffres sur 30 jours</h3><p class="small" style="margin:0">À reprendre dans le tableau de bord Twitch, rubrique Succès.</p><div class="g2">${AFF.map(a=>`<label>${a[1]}<input name="${a[0]}" type="number" min="0" step="${a[0]==='followers'||a[0]==='days'?1:0.1}" value="${esc(s[a[0]]||0)}"></label>`).join('')}</div><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   pw:()=>`<h3>Choisir un mot de passe</h3><p class="small" style="margin:0">Pour te connecter avec ton email et ce mot de passe au lieu d'un lien par email.</p><input type="email" name="u" autocomplete="username" value="" hidden><label>Nouveau mot de passe<input name="pw" type="password" minlength="8" required autocomplete="new-password"></label><label>Confirmer<input name="pw2" type="password" minlength="8" required autocomplete="new-password"></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`,
+  mfaOffC:()=>`<h3>Désactiver la double authentification ?</h3><p class="small" style="margin:0">Ton mot de passe suffira de nouveau pour te connecter. C'est moins sûr, surtout quand tu ajouteras ton budget.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="mfaOffGo">Désactiver</button></div>`,
   reset:()=>`<h3>Réimporter la to-do complète ?</h3><p class="small" style="margin:0">Tes tâches et ta checklist Identité visuelle actuelles seront remplacées par la to-do du 10/12. Ton prochain live, tes chiffres et le bloc Chaque semaine ne bougent pas.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="doReset">Réimporter</button></div>`,
   task:()=>`<h3>Nouvelle tâche</h3><label>Tâche<input name="title" required maxlength="90" placeholder="Monter le clip TikTok de samedi"></label><label>Détail<input name="note" maxlength="120" placeholder="Optionnel"></label><div class="g2"><label>Section<select name="group">${GROUPS.filter(g=>g[0]!=='autres').map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</select></label><label>Catégorie<select name="tag">${Object.entries(TAGS).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('')}</select></label><label>Échéance<input name="due" type="date" value="${today()}"></label></div><label class="cb"><input name="urgent" type="checkbox"> Urgent</label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Ajouter</button></div>`
 };
@@ -378,8 +408,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='clearNext'){put({...home(),next:null});dlg.close()}
   else if(a==='import')importSeed();
   else if(a==='reset')open('reset');
+  else if(a==='imgReset'){put({...prof(),[b.dataset.k]:''})}
+  else if(a==='lkUp'||a==='lkDn'||a==='lkDel'){const L=[...myLinks()],i=+b.dataset.i;if(a==='lkDel')L.splice(i,1);else{const k=a==='lkUp'?i-1:i+1;if(k<0||k>=L.length)return;[L[i],L[k]]=[L[k],L[i]]}put({...prof(),links:L})}
+  else if(a==='logout')window.__logout&&window.__logout();
   else if(a==='mfaOn')window.__mfaOn&&window.__mfaOn();
-  else if(a==='mfaOff')window.__mfaOff&&window.__mfaOff();
+  else if(a==='mfaOff')open('mfaOffC');
+  else if(a==='mfaOffGo'){dlg.close();window.__mfaOff&&window.__mfaOff()}
   else if(a==='pwDlg')open('pw');
   else if(a==='doReset'){dlg.close();reimport()}
   else if(a==='done'||a==='undo'){const t=S.tasks.find(x=>x.id===id);if(t)put({...t,done:a==='done',doneAt:a==='done'?Date.now():0});if(a==='done')toast('Bien joué !')}
@@ -388,6 +422,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='idv'){const v=S.idv.find(x=>x.id===id);if(v)put({...v,done:!v.done})}
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.grp')&&!q){d.open?openG.add(d.dataset.g):openG.delete(d.dataset.g)}},true);
+document.addEventListener('change',async e=>{const f=e.target;if(!f.matches||!f.matches('input[data-img]')||!f.files[0])return;const k=f.dataset.img;
+  try{const url=await toImg(f.files[0],k==='logo'?160:192,k==='logo'?'image/png':'image/jpeg');put({...prof(),[k]:url});toast('Image mise à jour')}catch(err){toast("Impossible de lire cette image")}});
+document.addEventListener('submit',e=>{if(e.target.id!=='lkF')return;e.preventDefault();const d=Object.fromEntries(new FormData(e.target));let u=d.u.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:\/\//i,'https://');
+  if(!okUrl(u))return toast('Adresse invalide');put({...prof(),links:[...myLinks(),{n:d.n.trim(),u}]});toast('Lien ajouté')});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderTasks()});
 addEventListener('hashchange',render);
 render();
@@ -417,15 +455,16 @@ async function initSB(){
     $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code:$('#mfaC').value.trim()});
       if(error){$('#loginMsg').textContent='Code incorrect, réessaie.';$('#mfaC').value=''}else location.reload()});
     return}
-  $('#logout').hidden=false;$('#setpw').hidden=false;$('#setpw').onclick=()=>window.__sec();
+  window.__sb=true;window.__logout=async()=>{await sb.auth.signOut();location.hash='';location.reload()};
+  window.__refreshMfa=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.all||[];window.__mfaState=fs.some(x=>x.factor_type==='totp'&&x.status==='verified');if((location.hash||'')==='#profil')render()};window.__refreshMfa();
   window.__sec=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.all||[];const on=fs.some(x=>x.factor_type==='totp'&&x.status==='verified');
     form='sec';$('#frm').innerHTML=`<h3>Sécurité</h3><div class="notice" style="background:var(--soft)"><div style="flex:1"><b>Double authentification</b><div class="small">${on?'Activée : un code à 6 chiffres est demandé à la connexion.':'Désactivée. Recommandé avant d’ajouter ton budget.'}</div></div>${on?'<button class="btn" type="button" data-act="mfaOff">Désactiver</button>':'<button class="btn dark" type="button" data-act="mfaOn">Activer</button>'}</div><div class="notice" style="background:var(--soft)"><div style="flex:1"><b>Mot de passe</b><div class="small">Pour te connecter avec ton email.</div></div><button class="btn" type="button" data-act="pwDlg">Changer</button></div><div class="ft"><button class="btn" type="button" data-act="close">Fermer</button></div>`;if(!dlg.open)dlg.showModal()};
   window.__mfaOn=async()=>{const old=(await sb.auth.mfa.listFactors()).data?.all||[];for(const x of old)if(x.status!=='verified')await sb.auth.mfa.unenroll({factorId:x.id});
     const{data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Back Office '+Date.now()});if(error)return toast('Erreur : '+error.message);
     form='mfa';window.__mfaId=data.id;const qr=String(data.totp.qr_code||'');$('#frm').innerHTML=`<h3>Activer la double authentification</h3><p class="small" style="margin:0">1. Ouvre Google Authenticator (ou 1Password, Authy…) et scanne ce QR code.</p><div style="display:grid;place-items:center;background:#fff;border-radius:12px;padding:12px">${qr.startsWith('data:image/')?`<img alt="QR code" style="width:180px;height:180px" src="${esc(qr)}">`:''}</div><p class="small" style="margin:0">Ou entre cette clé à la main : <code style="font-size:12px">${esc(data.totp.secret)}</code></p><label>2. Code à 6 chiffres affiché dans l'appli<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Activer</button></div>`};
-  window.__mfaVerify=async code=>{const{error}=await sb.auth.mfa.challengeAndVerify({factorId:window.__mfaId,code});if(error)return toast('Code incorrect, réessaie');dlg.close();toast('Double authentification activée')};
-  window.__mfaOff=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.totp||[];for(const x of fs)await sb.auth.mfa.unenroll({factorId:x.id});toast('Double authentification désactivée');window.__sec()};
-  window.__setPw=async pw=>{const{error}=await sb.auth.updateUser({password:pw});toast(error?'Erreur : '+error.message:'Mot de passe enregistré')};$('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+  window.__mfaVerify=async code=>{const{error}=await sb.auth.mfa.challengeAndVerify({factorId:window.__mfaId,code});if(error)return toast('Code incorrect, réessaie');dlg.close();toast('Double authentification activée');window.__refreshMfa()};
+  window.__mfaOff=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.totp||[];for(const x of fs)await sb.auth.mfa.unenroll({factorId:x.id});toast('Double authentification désactivée');window.__refreshMfa()};
+  window.__setPw=async pw=>{const{error}=await sb.auth.updateUser({password:pw});toast(error?'Erreur : '+error.message:'Mot de passe enregistré')};
   const chk=r=>{if(r.error)throw r.error};
   col={doc:id=>({set:d=>sb.from(T).upsert({user_id:me,id,data:d,updated_at:new Date().toISOString()}).then(chk),delete:()=>sb.from(T).delete().eq('user_id',me).eq('id',id).then(chk)})};
   const{data,error}=await sb.from(T).select('id,data');
