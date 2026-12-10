@@ -311,7 +311,7 @@ const LINKS=[['Stream Manager','https://dashboard.twitch.tv/u/multy_max/stream-m
 const DEF_LINKS=[{n:'Ma chaîne',u:'https://www.twitch.tv/multy_max'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
 const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
 const okImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
-const TW_CLIENT='__TWITCH_CLIENT_ID__',TW_CB=location.origin+'/twitch.html';
+const TW_CLIENT='1acmc7byrcj2w14mw1josh2g48q4i1',TW_CB=location.origin+'/twitch.html';
 const twTok=()=>{try{const o=JSON.parse(localStorage.getItem('bo_tw')||'null');return o&&o.exp>Date.now()?o.t:null}catch(e){return null}};
 function twLogin(){if(TW_CLIENT.startsWith('__'))return toast('Connexion Twitch pas encore configurée');const st=Math.random().toString(36).slice(2);try{sessionStorage.setItem('bo_tw_state',st)}catch(e){}
   location.href='https://id.twitch.tv/oauth2/authorize?'+new URLSearchParams({client_id:TW_CLIENT,redirect_uri:TW_CB,response_type:'token',scope:'moderator:read:followers channel:read:subscriptions',state:st})}
