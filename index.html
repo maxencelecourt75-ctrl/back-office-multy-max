@@ -60,7 +60,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <div class="sec">RACCOURCIS</div>
   <nav class="nav" id="links"></nav>
   <div class="aff"><div class="row"><span>Affiliation</span><span id="affN">0 / 4</span></div><div class="bar"><i id="affBar" style="width:0"></i></div><small id="affTxt">Critères atteints sur 30 jours</small></div>
-  <div class="me"><span class="av"><img class="pp" src="pp.jpg" alt="Multy_Max"></span><span style="flex:1"><b>Max</b><small>twitch.tv/multy_max</small></span><button class="btn ghost" id="setpw" hidden title="Choisir un mot de passe" style="padding:0 6px">Mot de passe</button><button class="btn ghost" id="logout" hidden title="Se déconnecter" style="padding:0 6px">Quitter</button></div>
+  <div class="me"><span class="av"><img class="pp" src="pp.jpg" alt="Multy_Max"></span><span style="flex:1"><b>Max</b><small>twitch.tv/multy_max</small></span><button class="btn ghost" id="setpw" hidden title="Mot de passe et double authentification" style="padding:0 6px">Sécurité</button><button class="btn ghost" id="logout" hidden title="Se déconnecter" style="padding:0 6px">Quitter</button></div>
 </aside>
 
 <style>
@@ -363,6 +363,7 @@ const dlg=$('#dlg');
 function open(k){form=k;$('#frm').innerHTML=F[k]();dlg.showModal();$('#frm').querySelector('input')?.focus()}
 const home=()=>S.home||{id:'home',kind:'home',next:null,stats:{followers:0,hours:0,days:0,viewers:0}};
 $('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  if(form==='mfa'){window.__mfaVerify&&window.__mfaVerify(d.code.trim());return}
   if(form==='pw'){if(d.pw!==d.pw2)return toast('Les deux mots de passe ne correspondent pas');window.__setPw&&window.__setPw(d.pw)}
   if(form==='next')put({...home(),next:{date:d.date,time:d.time,game:d.game.trim()}});
   if(form==='stats')put({...home(),stats:Object.fromEntries(AFF.map(a=>[a[0],Math.max(0,+d[a[0]]||0)])),statsAt:today()});
@@ -376,6 +377,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='clearNext'){put({...home(),next:null});dlg.close()}
   else if(a==='import')importSeed();
   else if(a==='reset')open('reset');
+  else if(a==='mfaOn')window.__mfaOn&&window.__mfaOn();
+  else if(a==='mfaOff')window.__mfaOff&&window.__mfaOff();
+  else if(a==='pwDlg')open('pw');
   else if(a==='doReset'){dlg.close();reimport()}
   else if(a==='done'||a==='undo'){const t=S.tasks.find(x=>x.id===id);if(t)put({...t,done:a==='done',doneAt:a==='done'?Date.now():0});if(a==='done')toast('Bien joué !')}
   else if(a==='del'){const t=S.tasks.find(x=>x.id===id);if(t){del(id);toast('Tâche supprimée')}}
@@ -404,7 +408,22 @@ async function initSB(){
       msg(error?'Erreur : '+error.message:'C\'est envoyé ! Ouvre le lien reçu par email sur cet appareil.')});
     return}
   const me=session.user.id,T='bo_items';
-  $('#logout').hidden=false;$('#setpw').hidden=false;$('#setpw').onclick=()=>open('pw');
+  const aal=(await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data;
+  if(aal&&aal.nextLevel==='aal2'&&aal.currentLevel!=='aal2'){
+    const f=(await sb.auth.mfa.listFactors()).data?.totp?.[0];
+    $('#login').hidden=false;$('#loginF').innerHTML=`<img src="pp.jpg" alt=""><h2>Code de vérification</h2><p id="loginMsg">Entre le code à 6 chiffres de ton appli d'authentification.</p><input id="mfaC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="123456" style="text-align:center;letter-spacing:.3em;font-size:20px"><button class="btn dark">Valider</button><button class="btn ghost" type="button" id="mfaOut" style="justify-content:center">Se déconnecter</button>`;
+    $('#mfaC').focus();$('#mfaOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+    $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code:$('#mfaC').value.trim()});
+      if(error){$('#loginMsg').textContent='Code incorrect, réessaie.';$('#mfaC').value=''}else location.reload()});
+    return}
+  $('#logout').hidden=false;$('#setpw').hidden=false;$('#setpw').onclick=()=>window.__sec();
+  window.__sec=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.all||[];const on=fs.some(x=>x.factor_type==='totp'&&x.status==='verified');
+    form='sec';$('#frm').innerHTML=`<h3>Sécurité</h3><div class="notice" style="background:var(--soft)"><div style="flex:1"><b>Double authentification</b><div class="small">${on?'Activée : un code à 6 chiffres est demandé à la connexion.':'Désactivée. Recommandé avant d’ajouter ton budget.'}</div></div>${on?'<button class="btn" type="button" data-act="mfaOff">Désactiver</button>':'<button class="btn dark" type="button" data-act="mfaOn">Activer</button>'}</div><div class="notice" style="background:var(--soft)"><div style="flex:1"><b>Mot de passe</b><div class="small">Pour te connecter avec ton email.</div></div><button class="btn" type="button" data-act="pwDlg">Changer</button></div><div class="ft"><button class="btn" type="button" data-act="close">Fermer</button></div>`;if(!dlg.open)dlg.showModal()};
+  window.__mfaOn=async()=>{const old=(await sb.auth.mfa.listFactors()).data?.all||[];for(const x of old)if(x.status!=='verified')await sb.auth.mfa.unenroll({factorId:x.id});
+    const{data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Back Office '+Date.now()});if(error)return toast('Erreur : '+error.message);
+    form='mfa';window.__mfaId=data.id;const qr=String(data.totp.qr_code||'');$('#frm').innerHTML=`<h3>Activer la double authentification</h3><p class="small" style="margin:0">1. Ouvre Google Authenticator (ou 1Password, Authy…) et scanne ce QR code.</p><div style="display:grid;place-items:center;background:#fff;border-radius:12px;padding:12px">${qr.startsWith('data:image/')?`<img alt="QR code" style="width:180px;height:180px" src="${esc(qr)}">`:''}</div><p class="small" style="margin:0">Ou entre cette clé à la main : <code style="font-size:12px">${esc(data.totp.secret)}</code></p><label>2. Code à 6 chiffres affiché dans l'appli<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Activer</button></div>`};
+  window.__mfaVerify=async code=>{const{error}=await sb.auth.mfa.challengeAndVerify({factorId:window.__mfaId,code});if(error)return toast('Code incorrect, réessaie');dlg.close();toast('Double authentification activée')};
+  window.__mfaOff=async()=>{const fs=(await sb.auth.mfa.listFactors()).data?.totp||[];for(const x of fs)await sb.auth.mfa.unenroll({factorId:x.id});toast('Double authentification désactivée');window.__sec()};
   window.__setPw=async pw=>{const{error}=await sb.auth.updateUser({password:pw});toast(error?'Erreur : '+error.message:'Mot de passe enregistré')};$('#logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
   const chk=r=>{if(r.error)throw r.error};
   col={doc:id=>({set:d=>sb.from(T).upsert({user_id:me,id,data:d,updated_at:new Date().toISOString()}).then(chk),delete:()=>sb.from(T).delete().eq('user_id',me).eq('id',id).then(chk)})};
