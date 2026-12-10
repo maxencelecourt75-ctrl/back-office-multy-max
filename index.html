@@ -320,21 +320,23 @@ async function twSched(quiet){
   const tok=twTok();if(!tok){if(!quiet)toast('Connecte Twitch d\'abord');return}
   if(!twCanSched()){if(!quiet){toast('Autorise l\'agenda sur Twitch');setTimeout(twLogin,900)}return}
   const H={'Authorization':'Bearer '+tok,'Client-Id':TW_CLIENT,'Content-Type':'application/json'},api='https://api.twitch.tv/helix';
+  const fmt=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'long',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const sigOf=x=>{const p=fmt.formatToParts(new Date(x.start_time)),g=t=>p.find(q=>q.type===t)?.value;return DAYS.indexOf(g('weekday'))+'@'+g('hour')+':'+g('minute')};
   try{
-    const me=(await (await fetch(api+'/users',{headers:H})).json()).data[0],bid=me.id;
-    const sr=await fetch(api+'/schedule?first=25&broadcaster_id='+bid,{headers:H});const segs=sr.ok?((await sr.json()).data?.segments||[]):[];
-    const isThu18=x=>{const d=new Date(x.start_time);const f=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',weekday:'long',hour:'2-digit',minute:'2-digit'}).format(d);return /jeudi/.test(f)&&/18:00/.test(f)};
-    const occ=segs.filter(x=>isThu18(x)).sort((a,b)=>a.start_time.localeCompare(b.start_time));
-    const nx=weekSlots(mondayOff(0)).concat(weekSlots(mondayOff(1))).find(x=>x.key==='jeu'&&x.date>=today());
-    const title=('Live Multy_Max'+(nx&&nx.game?' · '+nx.game:'')).slice(0,140);
-    let seg=occ[0];
-    if(!seg){const st=new Date(nx.date+'T18:00:00').toISOString();
-      const c=await fetch(api+'/schedule/segment?broadcaster_id='+bid,{method:'POST',headers:H,body:JSON.stringify({start_time:st,timezone:'Europe/Paris',duration:'90',is_recurring:true,title})});
-      if(!c.ok)throw new Error((await c.json().catch(()=>({}))).message||('HTTP '+c.status));
-      const cs=(await c.json()).data?.segments||[];seg=cs.filter(isThu18).sort((a,b)=>a.start_time.localeCompare(b.start_time))[0]||cs[0]}
-    else if(seg.title!==title){const u=await fetch(api+'/schedule/segment?broadcaster_id='+bid+'&id='+encodeURIComponent(seg.id),{method:'PATCH',headers:H,body:JSON.stringify({title})});if(!u.ok)throw new Error('HTTP '+u.status)}
-    const want=!!(nx&&nx.status==='annule'),is=!!(seg&&seg.canceled_until);
-    if(seg&&want!==is){await fetch(api+'/schedule/segment?broadcaster_id='+bid+'&id='+encodeURIComponent(seg.id),{method:'PATCH',headers:H,body:JSON.stringify({is_canceled:want})})}
+    const me=(await (await fetch(api+'/users',{headers:H})).json()).data[0],bid=me.id,seg=id=>api+'/schedule/segment?broadcaster_id='+bid+(id?'&id='+encodeURIComponent(id):'');
+    const sr=await fetch(api+'/schedule?first=25&broadcaster_id='+bid,{headers:H});
+    const occ=(sr.ok?((await sr.json()).data?.segments||[]):[]).filter(x=>x.is_recurring&&/^Live Multy_Max/.test(x.title||'')).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+    const ex={};for(const x of occ){const k=sigOf(x);(ex[k]=ex[k]||[]).push(x)}
+    const want=tpl().filter(t=>!t.flex&&t.time),wsig=t=>t.dow+'@'+t.time;
+    for(const k of Object.keys(ex))if(!want.some(t=>wsig(t)===k)){const d=await fetch(seg(ex[k][0].id),{method:'DELETE',headers:H});if(!d.ok&&d.status!==404)throw new Error('suppression HTTP '+d.status)}
+    const up=[...weekSlots(mondayOff(0)),...weekSlots(mondayOff(1))].filter(x=>x.date>=today());
+    for(const t of want){const nx=up.find(x=>x.key===t.key),title=('Live Multy_Max'+(nx&&nx.game?' · '+nx.game:'')).slice(0,140);let cur=(ex[wsig(t)]||[])[0];
+      if(!cur){let dt=addD(mondayOff(0),t.dow);if(dt<today()||(dt===today()&&t.time<=pad(new Date().getHours())+':'+pad(new Date().getMinutes())))dt=addD(dt,7);
+        const c=await fetch(seg(),{method:'POST',headers:H,body:JSON.stringify({start_time:new Date(dt+'T'+t.time+':00').toISOString(),timezone:'Europe/Paris',duration:String(t.dur||90),is_recurring:true,title})});
+        if(!c.ok)throw new Error((await c.json().catch(()=>({}))).message||('création HTTP '+c.status));cur=((await c.json()).data?.segments||[]).find(x=>sigOf(x)===wsig(t))}
+      else{const dur=Math.round((new Date(cur.end_time)-new Date(cur.start_time))/6e4),body={};if(cur.title!==title)body.title=title;if(cur.end_time&&dur!==(t.dur||90))body.duration=String(t.dur||90);
+        if(Object.keys(body).length){const u=await fetch(seg(cur.id),{method:'PATCH',headers:H,body:JSON.stringify(body)});if(!u.ok)throw new Error('mise à jour HTTP '+u.status)}}
+      const wc=!!(nx&&nx.status==='annule'),ic_=!!(cur&&cur.canceled_until);if(cur&&wc!==ic_)await fetch(seg(cur.id),{method:'PATCH',headers:H,body:JSON.stringify({is_canceled:wc})})}
     put({...home(),twSchedAt:Date.now()});if(!quiet)toast('Agenda Twitch à jour')
   }catch(e){if(!quiet)toast('Agenda Twitch : '+String(e.message||e).slice(0,80))}}
 async function twSync(quiet){const tok=twTok();if(!tok)return;const H={headers:{'Authorization':'Bearer '+tok,'Client-Id':TW_CLIENT}};
@@ -424,12 +426,14 @@ function renderLive(){
   el.className='card live';
   el.innerHTML=`<span class="ico">${ic('live')}</span><div style="flex:1;min-width:0"><b>${nx?`<span class="dot"></span>Prochain live : ${when?cap(when):esc(cap(pd(nx.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})))} à ${esc(hfr(nx.time))}`:'Aucun live prévu'}</b><p>${nx?esc(nx.game||'Jeu à choisir'):'Fixe l\'heure de samedi ou attends jeudi 18h.'}</p></div><div class="kpis"><div><small>${ic('heart')}Followers</small><b>${f(t.followers)}</b></div><div><small>${ic('users')}Subs</small><b>${t.subs===null&&t.at?'n/d':f(t.subs)}</b></div></div><div class="acts">${twTok()?'':`<button class="btn ghost" data-act="twLogin" title="Récupérer followers et subs">Connecter Twitch</button>`}<a class="btn" href="${esc(ch)}" target="_blank" rel="noopener">${ic('tw')}Ma chaîne</a><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">${ic('live')}Démarrer un stream</a></div>`;
 }
-const TPL=[{key:'jeu',dow:3,time:'18:00',label:'Jeudi'},{key:'sam',dow:5,time:'',label:'Samedi'}];
+const TPL_DEF=[{key:'jeu',dow:3,time:'18:00',dur:90,flex:false},{key:'sam',dow:5,time:'',dur:90,flex:true}];
+const DAYS=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+const tpl=()=>Array.isArray(S.home?.tpl)?S.home.tpl:TPL_DEF;
 const ST={prevu:'Prévu',fait:'Fait',annule:'Annulé'};
 let wOff=0;
 const addD=(s0,n)=>{const d=pd(s0);d.setDate(d.getDate()+n);return iso(d)};
 const mondayOff=o=>addD(monday(),o*7);
-function weekSlots(m){return TPL.map(t=>{const date=addD(m,t.dow),doc=S.slots.find(x=>x.date===date&&x.key===t.key);return doc?{...doc}:{id:'s_'+date+'_'+t.key,kind:'slot',key:t.key,date,time:t.time,game:'',status:'prevu',virtual:1}})}
+function weekSlots(m){return tpl().map(t=>{const date=addD(m,t.dow),doc=S.slots.find(x=>x.date===date&&x.key===t.key);return doc?{...doc}:{id:'s_'+date+'_'+t.key,kind:'slot',key:t.key,date,time:t.flex?'':t.time,game:'',status:'prevu',virtual:1}})}
 function nextLive(){const now=new Date(),nowS=today(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
   const L=[...weekSlots(mondayOff(0)),...weekSlots(mondayOff(1))].filter(x=>x.status==='prevu'&&x.time&&(x.date>nowS||(x.date===nowS&&x.time>=hm)));
   return L.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]||null}
@@ -438,7 +442,7 @@ function annonce(m){const L=weekSlots(m).filter(x=>x.status!=='annule'&&x.time);
 function renderPlan(){
   const m=mondayOff(wOff),e=addD(m,6),sl=weekSlots(m),td=today();
   const lbl=wOff===0?'Cette semaine':wOff===1?'Semaine prochaine':'Semaine du '+pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
-  $('#plan').innerHTML=`<div class="ph2"><h2>${lbl}</h2><span class="small">${pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} – ${pd(e).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="mini" data-act="wPrev" aria-label="Semaine précédente">${ic('chevL')}</button><button class="mini" data-act="wNext" aria-label="Semaine suivante">${ic('chev')}</button>${wOff?`<button class="btn ghost" data-act="wNow">Aujourd'hui</button>`:''}<button class="btn" data-act="annCopy">Copier l'annonce</button><button class="btn" data-act="twSched" title="Envoie le créneau du jeudi dans l'agenda de ta chaîne. Le samedi flexible sera possible une fois affilié.">${ic('tw')}${S.home?.twSchedAt?'Agenda Twitch à jour':'Envoyer sur Twitch'}</button></div></div><div class="days">${[0,1,2,3,4,5,6].map(i=>{const dt=addD(m,i),x=sl.find(z=>z.date===dt);
+  $('#plan').innerHTML=`<div class="ph2"><h2>${lbl}</h2><span class="small">${pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} – ${pd(e).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><div style="margin-left:auto;display:flex;gap:6px"><button class="mini" data-act="wPrev" aria-label="Semaine précédente">${ic('chevL')}</button><button class="mini" data-act="wNext" aria-label="Semaine suivante">${ic('chev')}</button>${wOff?`<button class="btn ghost" data-act="wNow">Aujourd'hui</button>`:''}<button class="btn ghost" data-act="tplEdit">${ic('cal')}Mes créneaux</button><button class="btn" data-act="annCopy">Copier l'annonce</button><button class="btn" data-act="twSched" title="Envoie tes créneaux à heure fixe dans l'agenda de ta chaîne. Les créneaux flexibles seront possibles une fois affilié.">${ic('tw')}${S.home?.twSchedAt?'Agenda Twitch à jour':'Envoyer sur Twitch'}</button></div></div><div class="days">${[0,1,2,3,4,5,6].map(i=>{const dt=addD(m,i),x=sl.find(z=>z.date===dt);
     return`<div class="day${dt===td?' today':''}"><div class="dn"><span>${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'][i]}</span><b>${pd(dt).getDate()}</b></div>${x?(x.time?`<button class="slot ${x.status}" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>${esc(hfr(x.time))}${x.status!=='prevu'?' · '+ST[x.status]:''}</b><small>${esc(x.game||'Jeu à choisir')}</small></button>`:`<button class="slot todo" data-act="slot" data-d="${x.date}" data-k="${x.key}"><b>Heure à fixer</b><small>${x.status==='annule'?'Annulé':'Live flexible'}</small></button>`):''}</div>`}).join('')}</div>`;
 }
 const ITYPES=[['react','React','violet'],['bd','BD','amber'],['ui','Interfaces de jeux','blue'],['autre','Autre','grey']];
@@ -566,15 +570,20 @@ const F={
   ann:()=>`<h3>Annonce de la semaine</h3><p class="small" style="margin:0">Sélectionne le texte et copie-le.</p><textarea readonly style="min-height:170px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font:inherit">${esc(window.__ann||'')}</textarea><div class="ft"><button class="btn dark" type="button" data-act="close">Fermer</button></div>`,
   game:()=>{const x=window.__game||{};return`<h3>${x.id?'Modifier le jeu':'Ajouter un jeu'}</h3><label>Nom du jeu<input name="name" required maxlength="60" value="${esc(x.name||'')}"></label><div class="g2"><label>Statut<select name="col">${GCOLS.map(c=>`<option value="${c[0]}"${(x.col||'test')===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></label><label>Note<select name="note"><option value="0">Pas de note</option>${[1,2,3,4,5].map(n=>`<option value="${n}"${x.note===n?' selected':''}>${'★'.repeat(n)}</option>`).join('')}</select></label></div><label>Remarque<input name="rem" maxlength="120" value="${esc(x.rem||'')}" placeholder="Bonne UI à décortiquer, idéal pour du RP…"></label><label class="cb"><input name="designer" type="checkbox"${x.designer?' checked':''}> Angle designer</label><div class="ft">${x.id?'<button class="btn ghost" type="button" data-act="gDel">Supprimer</button>':''}<button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   idea:()=>{const x=window.__idea;return`<h3>Modifier l'idée</h3><label>Idée<input name="t" required maxlength="140" value="${esc(x.t)}"></label><label>Type<select name="type">${ITYPES.map(t=>`<option value="${t[0]}"${x.type===t[0]?' selected':''}>${t[1]}</option>`).join('')}</select></label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
+  tpl:()=>{const L=window.__tplE;return`<h3>Mes créneaux habituels</h3><p class="small" style="margin:0">Ils apparaissent chaque semaine dans ton planning. Les créneaux à heure fixe sont envoyés dans l'agenda Twitch.</p>${L.map((t,i)=>`<div class="tplr" style="display:grid;grid-template-columns:1.2fr 1fr .9fr auto auto;gap:8px;align-items:end"><label>Jour<select name="d${i}">${DAYS.map((d,k)=>`<option value="${k}"${t.dow===k?' selected':''}>${cap(d)}</option>`).join('')}</select></label><label>Heure<input name="t${i}" type="time" value="${esc(t.time||'')}"${t.flex?' disabled':''}></label><label>Durée<select name="u${i}">${[60,90,120,150,180].map(m=>`<option value="${m}"${(t.dur||90)===m?' selected':''}>${m/60|0}h${m%60?'30':''}</option>`).join('')}</select></label><label class="cb" style="height:40px"><input type="checkbox" name="f${i}" data-act="tplFlex" data-i="${i}"${t.flex?' checked':''}> Flexible</label><button class="mini" type="button" data-act="tplDel" data-i="${i}" aria-label="Supprimer ce créneau" style="height:40px;width:36px">${ic('x')}</button></div>`).join('')}<button class="btn" type="button" data-act="tplAdd">${ic('plus')}Ajouter un créneau</button><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Enregistrer</button></div>`},
   reset:()=>`<h3>Réimporter la to-do complète ?</h3><p class="small" style="margin:0">Tes tâches et ta checklist Identité visuelle actuelles seront remplacées par la to-do du 10/12. Ton prochain live, tes chiffres et le bloc Chaque semaine ne bougent pas.</p><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark" type="button" data-act="doReset">Réimporter</button></div>`,
   task:()=>`<h3>Nouvelle tâche</h3><label>Tâche<input name="title" required maxlength="90" placeholder="Monter le clip TikTok de samedi"></label><label>Détail<input name="note" maxlength="120" placeholder="Optionnel"></label><div class="g2"><label>Section<select name="group">${GROUPS.filter(g=>g[0]!=='autres').map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('')}</select></label><label>Catégorie<select name="tag">${Object.entries(TAGS).map(([k,g])=>`<option value="${k}">${g[0]}</option>`).join('')}</select></label><label>Échéance<input name="due" type="date" value="${today()}"></label></div><label class="cb"><input name="urgent" type="checkbox"> Urgent</label><div class="ft"><button class="btn" type="button" data-act="close">Annuler</button><button class="btn dark">Ajouter</button></div>`
 };
 let form='';
 const dlg=$('#dlg');
-function open(k){form=k;$('#frm').innerHTML=F[k]();dlg.showModal();$('#frm').querySelector('input')?.focus()}
+function open(k){form=k;dlg.style.width=k==='tpl'?'min(620px,94vw)':'';$('#frm').innerHTML=F[k]();dlg.showModal();$('#frm').querySelector('input')?.focus()}
 const home=()=>S.home||{id:'home',kind:'home',next:null,stats:{followers:0,hours:0,days:0,viewers:0}};
 $('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-  if(form==='slot'){const x=window.__slot;const{virtual,...b}=x;put({...b,id:'s_'+x.date+'_'+x.key,kind:'slot',time:d.time,game:d.game.trim(),status:d.status});dlg.close();if(x.key==='jeu'&&twTok()&&twCanSched())twSched(true);return}
+  if(form==='tpl'){const L=window.__tplE.map((t,i)=>({key:t.key,dow:+d['d'+i],time:d['f'+i]?'':(d['t'+i]||''),dur:+d['u'+i]||90,flex:!!d['f'+i]}));
+    if(L.some(t=>!t.flex&&!t.time))return toast('Indique une heure, ou coche « Flexible »');
+    const sig=L.filter(t=>!t.flex).map(t=>t.dow+'@'+t.time);if(new Set(sig).size!==sig.length)return toast('Deux créneaux identiques');
+    put({...home(),tpl:L});dlg.close();toast('Créneaux enregistrés');if(twTok()&&twCanSched())twSched(true);return}
+  if(form==='slot'){const x=window.__slot;const{virtual,...b}=x;put({...b,id:'s_'+x.date+'_'+x.key,kind:'slot',time:d.time,game:d.game.trim(),status:d.status});dlg.close();if(twTok()&&twCanSched())twSched(true);return}
   if(form==='game'){const x=window.__game||{};put({...x,id:x.id||'g_'+uid(),kind:'game',name:d.name.trim(),col:d.col,note:+d.note||0,rem:d.rem.trim(),designer:!!d.designer,created:x.created||Date.now()});dlg.close();return}
   if(form==='idea'){const x=window.__idea;put({...x,t:d.t.trim(),type:d.type});dlg.close();return}
   if(form==='mfa'){window.__mfaVerify&&window.__mfaVerify(d.code.trim());return}
@@ -605,6 +614,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='iEdit'){window.__idea=S.ideas.find(i=>i.id===id);if(window.__idea)open('idea')}
   else if(a==='iDel'){del(id);toast('Idée supprimée')}
   else if(a==='twSched')twSched();
+  else if(a==='tplEdit'){window.__tplE=tpl().map(t=>({...t}));open('tpl')}
+  else if(a==='tplAdd'||a==='tplDel'||a==='tplFlex'){const fd=new FormData($('#frm'));window.__tplE=window.__tplE.map((t,i)=>({...t,dow:+(fd.get('d'+i)??t.dow),time:fd.get('t'+i)??t.time,dur:+(fd.get('u'+i)??t.dur),flex:a==='tplFlex'&&+b.dataset.i===i?b.checked:t.flex}));
+    if(a==='tplAdd')window.__tplE.push({key:'t'+uid(),dow:1,time:'20:00',dur:90,flex:false});if(a==='tplDel')window.__tplE.splice(+b.dataset.i,1);
+    form='tpl';$('#frm').innerHTML=F.tpl()}
   else if(a==='twLogin')twLogin();
   else if(a==='twSync')twSync();
   else if(a==='addTask'){if(mode==='empty')return toast("Importe d'abord tes données");open('task')}
