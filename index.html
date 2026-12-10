@@ -58,6 +58,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
   <nav class="nav" id="nav"></nav>
   <div class="sec">RACCOURCIS</div>
   <nav class="nav" id="links"></nav>
+  <nav class="nav" id="navBot" style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line)"></nav>
 </aside>
 
 <style>
@@ -339,6 +340,7 @@ function renderSide(){
   const lg=okImg(S.profile?.logo);$('#logoBox').innerHTML=lg?`<img class="pp" src="${lg}" alt="">`:'MM';
   $('#avatar').innerHTML=`<img class="pp" src="${okImg(S.profile?.photo)||'pp.jpg'}" alt="Mon profil">`;
   $('#nav').innerHTML=VIEWS.filter(v=>!v[5]).map(v=>`<a href="#${v[0]}" class="${v[0]===h?'on':''}">${ic(v[2])}${v[1]}${v[0]==='todo'&&S.tasks.filter(t=>!t.done).length?`<span class="n">${S.tasks.filter(t=>!t.done).length}</span>`:v[3]?`<span class="soon">Étape ${v[3]}</span>`:''}</a>`).join('');
+  const hb=(location.hash||'#accueil').slice(1);$('#navBot').innerHTML=`<a href="#profil" class="${hb==='profil'?'on':''}">${ic('user')}Profil</a>${window.__sb?`<a href="#" data-act="logout">${ic('x')}Se déconnecter</a>`:''}`;
   $('#links').innerHTML=myLinks().map((l,i)=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${ic(/twitch\.tv\/[^/]*$/.test(l.u)?'tw':'live')}${esc(l.n)}${ic('ext','i ext')}</a>`).join('');
 }
 function renderLive(){
@@ -436,7 +438,7 @@ $('#frm').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEn
   if(form==='next')put({...home(),next:{date:d.date,time:d.time,game:d.game.trim()}});
   if(form==='task'){openG.add(d.group);put({id:'t_'+uid(),kind:'task',group:d.group,title:d.title.trim(),note:d.note.trim(),tag:d.tag,due:d.due,urgent:!!d.urgent,done:false,created:Date.now()})}
   dlg.close();});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.tagName==='A')e.preventDefault();const a=b.dataset.act,id=b.dataset.id;
   if(mode==='loading'&&a!=='close')return;
   if(a==='close')dlg.close();
   else if(a==='next')open(a);
