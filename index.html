@@ -671,7 +671,7 @@ addEventListener('hashchange',render);
 render();
 
 async function initSB(){
-  const sb=window.supabase.createClient(window.SB_CONF.url,window.SB_CONF.key);
+  const sb=window.supabase.createClient(window.SB_CONF.url,window.SB_CONF.key,{auth:{lock:async(n,t,fn)=>await fn()}});
   const {data:{session}}=await sb.auth.getSession();
   if(/access_token|error_description/.test(location.hash))history.replaceState(null,'',location.pathname+'#accueil');
   if(!session){
@@ -713,7 +713,9 @@ async function initSB(){
   mode='live';load(data.map(x=>({...x.data,id:x.id})));render();
 }
 (async()=>{
-  if(window.SB_CONF&&window.supabase){try{await initSB()}catch(e){local()}return}
+  if(window.SB_CONF&&window.supabase){
+    const slow=setTimeout(()=>{if(mode==='loading')$('#state').innerHTML=`<div class="notice">Connexion au serveur plus lente que d'habitude (il se réveille après quelques jours sans visite)… <button class="btn" style="margin-left:auto" onclick="location.reload()">Réessayer</button></div>`},6000);
+    try{await initSB()}catch(e){local()}clearTimeout(slow);return}
   const tm=setTimeout(local,10000);
   try{
     const db=await window.claude?.use('db'),user=await window.claude?.use('user');
