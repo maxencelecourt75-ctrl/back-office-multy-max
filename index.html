@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Back Office Multy_Max</title>
+<title>Back Office MultiMaax</title>
 <meta name="claude:search" content="Back office de streamer Twitch : un tableau de bord pour préparer ses lives. On y voit le prochain live, la progression vers l'affiliation Twitch, les tâches à faire et la checklist d'identité visuelle, avec une barre latérale d'onglets. Interface sobre façon SaaS, dans l'esprit d'un tableau de bord Notion ou Linear.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -79,7 +79,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
       <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="Rechercher une tâche…" aria-label="Rechercher une tâche">
     </label>
-    <a class="btn dark" id="topStart" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Démarrer un stream</a>
+    <a class="btn dark" id="topStart" href="https://dashboard.twitch.tv/u/multimaax/stream-manager" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>Démarrer un stream</a>
     <a class="av" id="avatar" href="#profil" title="Mon profil" style="border-radius:50%"><img class="pp" src="pp.jpg" alt="Mon profil"></a>
   </header>
 
@@ -296,7 +296,7 @@ dialog .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .login input{height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px}
 .login .btn{height:42px;justify-content:center}
 </style>
-<div class="login" id="login" hidden><form class="card" id="loginF"><img src="pp.jpg" alt=""><h2>Back Office Multy_Max</h2><p id="loginMsg">Connecte-toi pour retrouver ton back office.</p><input id="loginE" type="email" required placeholder="ton@email.fr" autocomplete="username"><input id="loginP" type="password" placeholder="Mot de passe" autocomplete="current-password"><button class="btn dark">Se connecter</button><button class="btn ghost" type="button" id="loginLink" style="justify-content:center">Recevoir plutôt un lien par email</button></form></div>
+<div class="login" id="login" hidden><form class="card" id="loginF"><img src="pp.jpg" alt=""><h2>Back Office MultiMaax</h2><p id="loginMsg">Connecte-toi pour retrouver ton back office.</p><input id="loginE" type="email" required placeholder="ton@email.fr" autocomplete="username"><input id="loginP" type="password" placeholder="Mot de passe" autocomplete="current-password"><button class="btn dark">Se connecter</button><button class="btn ghost" type="button" id="loginLink" style="justify-content:center">Recevoir plutôt un lien par email</button></form></div>
 <dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -308,8 +308,8 @@ const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 
 const ic=(n,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${P[n]}</svg>`;
 const TAGS={contenu:['Contenu','teal','bulb'],visuel:['Visuel','blue','image'],achat:['Achat','amber','cart'],communaute:['Communauté','green','users'],planning:['Planning','violet','cal'],clip:['Clip','pink','film'],setup:['Setup','grey','gear']};
 const VIEWS=[['profil','Profil','user',0,'',1],['accueil','Accueil','home'],['todo','To-do','check'],['visuels','Visuels','image'],['jeux','Jeux à tester','pad'],['idees','Idées de contenu','bulb'],['planning','Planning','cal',2,'Ta semaine de lives : tes créneaux cliquables (prévu, fait, annulé) et l\'annonce du dimanche à copier.'],['bilans','Bilans de live','chart',4,'Trois champs après chaque live. Ils calculeront tout seuls ta progression vers l\'affiliation.'],['achats','Achats & setup','cart',5,'Ton matériel à commander, avec les prix, les liens et le statut.']];
-const LINKS=[['Stream Manager','https://dashboard.twitch.tv/u/multy_max/stream-manager'],['StreamElements','https://streamelements.com/dashboard'],['YouTube Studio','https://studio.youtube.com'],['TikTok','https://www.tiktok.com/@multy_max'],['Discord','https://discord.com/app']];
-const DEF_LINKS=[{n:'Ma chaîne',u:'https://www.twitch.tv/multy_max'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
+const LINKS=[['Stream Manager','https://dashboard.twitch.tv/u/multimaax/stream-manager'],['StreamElements','https://streamelements.com/dashboard'],['YouTube Studio','https://studio.youtube.com'],['TikTok','https://www.tiktok.com/@multy_max'],['Discord','https://discord.com/app']];
+const DEF_LINKS=[{n:'Ma chaîne',u:'https://www.twitch.tv/multimaax'},...LINKS.map(l=>({n:l[0],u:l[1]}))];
 const okUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u);
 const okImg=v=>typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
 const TW_CLIENT='1acmc7byrcj2w14mw1josh2g48q4i1',TW_CB=location.origin+'/twitch.html';
@@ -326,12 +326,12 @@ async function twSched(quiet){
   try{
     const me=(await (await fetch(api+'/users',{headers:H})).json()).data[0],bid=me.id,seg=id=>api+'/schedule/segment?broadcaster_id='+bid+(id?'&id='+encodeURIComponent(id):'');
     const sr=await fetch(api+'/schedule?first=25&broadcaster_id='+bid,{headers:H});
-    const occ=(sr.ok?((await sr.json()).data?.segments||[]):[]).filter(x=>x.is_recurring&&/^Live Multy_Max/.test(x.title||'')).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+    const occ=(sr.ok?((await sr.json()).data?.segments||[]):[]).filter(x=>x.is_recurring&&/^Live (MultiMaax|MultiMaax)/.test(x.title||'')).sort((a,b)=>a.start_time.localeCompare(b.start_time));
     const ex={};for(const x of occ){const k=sigOf(x);(ex[k]=ex[k]||[]).push(x)}
     const want=tpl().filter(t=>!t.flex&&t.time),wsig=t=>t.dow+'@'+t.time;
     for(const k of Object.keys(ex))if(!want.some(t=>wsig(t)===k)){const d=await fetch(seg(ex[k][0].id),{method:'DELETE',headers:H});if(!d.ok&&d.status!==404)throw new Error('suppression HTTP '+d.status)}
     const up=[...weekSlots(mondayOff(0)),...weekSlots(mondayOff(1))].filter(x=>x.date>=today());
-    for(const t of want){const nx=up.find(x=>x.key===t.key),title=('Live Multy_Max'+(nx&&nx.game?' · '+nx.game:'')).slice(0,140);let cur=(ex[wsig(t)]||[])[0];
+    for(const t of want){const nx=up.find(x=>x.key===t.key),title=('Live MultiMaax'+(nx&&nx.game?' · '+nx.game:'')).slice(0,140);let cur=(ex[wsig(t)]||[])[0];
       if(!cur){let dt=addD(mondayOff(0),t.dow);if(dt<today()||(dt===today()&&t.time<=pad(new Date().getHours())+':'+pad(new Date().getMinutes())))dt=addD(dt,7);
         const c=await fetch(seg(),{method:'POST',headers:H,body:JSON.stringify({start_time:new Date(dt+'T'+t.time+':00').toISOString(),timezone:'Europe/Paris',duration:String(t.dur||90),is_recurring:true,title})});
         if(!c.ok)throw new Error((await c.json().catch(()=>({}))).message||('création HTTP '+c.status));cur=((await c.json()).data?.segments||[]).find(x=>sigOf(x)===wsig(t))}
@@ -348,7 +348,7 @@ async function twSync(quiet){const tok=twTok();if(!tok)return;const H={headers:{
     put({...home(),twitch:tw});if(!quiet)toast('Chiffres Twitch à jour')}catch(e){if(!quiet)toast('Twitch ne répond pas')}}
 const linkIc=u=>/dashboard\.twitch\.tv/.test(u)?'live':/twitch\.tv/.test(u)?'tw':/streamelements/.test(u)?'bolt':/youtube|youtu\.be/.test(u)?'yt':/tiktok/.test(u)?'tt':/discord/.test(u)?'dc':/instagram/.test(u)?'ig':'lk';
 const prof=()=>S.profile||{id:'profile',kind:'profile'};
-const myLinks=()=>Array.isArray(S.profile?.links)?S.profile.links.filter(l=>l&&okUrl(l.u)).map(l=>l.n==='Gestionnaire de stream'?{...l,n:'Stream Manager'}:l.n==='Ma chaîne Multy_Max'?{...l,n:'Ma chaîne'}:l):DEF_LINKS;
+const myLinks=()=>Array.isArray(S.profile?.links)?S.profile.links.filter(l=>l&&okUrl(l.u)).map(l=>(l=>({...l,u:l.u.replace(/(twitch\.tv\/(u\/)?)multy_max/,'$1multimaax')}))(l)).map(l=>l.n==='Gestionnaire de stream'?{...l,n:'Stream Manager'}:l.n==='Ma chaîne MultiMaax'?{...l,n:'Ma chaîne'}:l):DEF_LINKS;
 async function toImg(file,size,type){const url=URL.createObjectURL(file);const im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url});const c=document.createElement('canvas');c.width=c.height=size;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);URL.revokeObjectURL(url);return c.toDataURL(type,.86)}
 const AFF=[['followers','Followers','heart',25,''],['hours','Heures de live','clock',4,' h'],['days','Jours de stream','cal',4,''],['viewers','Moyenne de viewers','eye',3,'']];
 const RECUR=[['annonce','Annoncer les lives de la semaine','Le dimanche, sur Discord et TikTok',1,'communaute'],['clips','Faire des clips TikTok','Clips gaming de la semaine',2,'clip'],['raids','Passer sur les lives des autres','Et raider en fin de live',3,'communaute'],['vod','Poster les VOD sur YouTube','Après chaque live',1,'clip']];
@@ -421,11 +421,11 @@ function renderSide(){
   $('#links').innerHTML=myLinks().map((l,i)=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${ic(linkIc(l.u))}${esc(l.n)}${ic('ext','i ext')}</a>`).join('');
 }
 function renderLive(){
-  const el=$('#live'),ch=myLinks().find(l=>/^https:\/\/(www\.)?twitch\.tv\/[^/]+$/.test(l.u))?.u||'https://www.twitch.tv/multy_max';
+  const el=$('#live'),ch=myLinks().find(l=>/^https:\/\/(www\.)?twitch\.tv\/[^/]+$/.test(l.u))?.u||'https://www.twitch.tv/multimaax';
   const nx=nextLive(),t=S.home?.twitch||{},f=v=>v==null?'—':Number(v).toLocaleString('fr-FR');
   const d=nx?diff(nx.date):null,when=d===0?"aujourd'hui":d===1?'demain':'';
   el.className='card live';
-  el.innerHTML=`<span class="ico">${ic('live')}</span><div style="flex:1;min-width:0"><b>${nx?`<span class="dot"></span>Prochain live : ${when?cap(when):esc(cap(pd(nx.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})))} à ${esc(hfr(nx.time))}`:'Aucun live prévu'}</b><p>${nx?esc(nx.game||'Jeu à choisir'):'Fixe l\'heure de samedi ou attends jeudi 18h.'}</p></div><div class="kpis"><div><small>${ic('heart')}Followers</small><b>${f(t.followers)}</b></div><div><small>${ic('users')}Subs</small><b>${t.subs===null&&t.at?'n/d':f(t.subs)}</b></div></div><div class="acts">${twTok()?'':`<button class="btn ghost" data-act="twLogin" title="Récupérer followers et subs">Connecter Twitch</button>`}<a class="btn" href="${esc(ch)}" target="_blank" rel="noopener">${ic('tw')}Ma chaîne</a><a class="btn dark" href="https://dashboard.twitch.tv/u/multy_max/stream-manager" target="_blank" rel="noopener">${ic('live')}Démarrer un stream</a></div>`;
+  el.innerHTML=`<span class="ico">${ic('live')}</span><div style="flex:1;min-width:0"><b>${nx?`<span class="dot"></span>Prochain live : ${when?cap(when):esc(cap(pd(nx.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})))} à ${esc(hfr(nx.time))}`:'Aucun live prévu'}</b><p>${nx?esc(nx.game||'Jeu à choisir'):'Fixe l\'heure de samedi ou attends jeudi 18h.'}</p></div><div class="kpis"><div><small>${ic('heart')}Followers</small><b>${f(t.followers)}</b></div><div><small>${ic('users')}Subs</small><b>${t.subs===null&&t.at?'n/d':f(t.subs)}</b></div></div><div class="acts">${twTok()?'':`<button class="btn ghost" data-act="twLogin" title="Récupérer followers et subs">Connecter Twitch</button>`}<a class="btn" href="${esc(ch)}" target="_blank" rel="noopener">${ic('tw')}Ma chaîne</a><a class="btn dark" href="https://dashboard.twitch.tv/u/multimaax/stream-manager" target="_blank" rel="noopener">${ic('live')}Démarrer un stream</a></div>`;
 }
 const TPL_DEF=[{key:'jeu',dow:3,time:'18:00',dur:90,flex:false},{key:'sam',dow:5,time:'',dur:90,flex:true}];
 const DAYS=['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
@@ -442,7 +442,7 @@ function nextLive(){const now=new Date(),nowS=today(),hm=pad(now.getHours())+':'
   const L=[...weekSlots(mondayOff(0)),...weekSlots(mondayOff(1))].filter(x=>x.status==='prevu'&&x.time&&(x.date>nowS||(x.date===nowS&&x.time>=hm)));
   return L.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0]||null}
 function annonce(m){const L=weekSlots(m).filter(x=>x.status!=='annule'&&x.time);
-  if(!L.length)return'';return'Les lives de la semaine sur Multy_Max 🎮\n\n'+L.map(x=>`${cap(pd(x.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} · ${hfr(x.time)} · ${x.game||'Jeu surprise'}`).join('\n')+'\n\nRendez-vous sur twitch.tv/multy_max'}
+  if(!L.length)return'';return'Les lives de la semaine sur MultiMaax 🎮\n\n'+L.map(x=>`${cap(pd(x.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} · ${hfr(x.time)} · ${x.game||'Jeu surprise'}`).join('\n')+'\n\nRendez-vous sur twitch.tv/multimaax'}
 function renderPlan(){
   const m=mondayOff(wOff),e=addD(m,6),sl=weekSlots(m),td=today();
   const lbl=wOff===0?'Cette semaine':wOff===1?'Semaine prochaine':'Semaine du '+pd(m).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
